@@ -10,7 +10,8 @@
 const GIFT = {
   name: "آية",                               // glows inside the main flower, and on the first screen
   message: "أميرتي،\nأعرف أنكِ مريضة،\nوأتمنى أن يحسّن هذا مزاجكِ.",   // use \n for a new line; any language works
-  music: ""                                  // e.g. "song.mp3", placed next to this file
+  music: "fllower.m4a",                      // put this file next to index.html: it starts when the flower opens
+  song: ""                                   // optional: a YouTube video id, shown as a button if there is no music file
 };
 /* ────────────────────────────────────────── */
 </script>
@@ -37,7 +38,24 @@ const GIFT = {
            transition: opacity .8s, visibility .8s; }
   #again.on { opacity: 1; visibility: visible; }
   #again:hover { color: #fbeff2; }
-  button:focus-visible { outline: 1px solid #ff9db8; outline-offset: -6px; }
+  #song { position: fixed; left: 50%; bottom: max(12px, env(safe-area-inset-bottom)); transform: translateX(-50%); min-height: 46px; padding: 0 24px;
+          font-size: 19px; border: 1px solid rgba(255,170,195,.65); border-radius: 23px; background: rgba(70,18,42,.75);
+          opacity: 0; visibility: hidden; transition: opacity .8s, visibility .8s, background .2s; }
+  #song.on { opacity: 1; visibility: visible; }
+  #song:hover { background: rgba(120,34,70,.85); }
+  #tune { position: fixed; left: 50%; bottom: max(12px, env(safe-area-inset-bottom)); transform: translateX(-50%); width: min(56vw, 320px);
+          display: flex; align-items: center; gap: 12px; opacity: 0; visibility: hidden; transition: opacity 1s, visibility 1s; }
+  #tune.on { opacity: 1; visibility: visible; }
+  #tune button { min-width: 64px; min-height: 44px; font-size: 16px; color: #e3b4c2; }
+  #tune div { flex: 1; height: 2px; background: rgba(255,170,195,.22); border-radius: 1px; }
+  #tune i { display: block; height: 100%; width: 0; background: #ff9db8; border-radius: 1px; box-shadow: 0 0 8px #ff7fa5; }
+  #player { position: fixed; }
+  #player[hidden] { display: none; }
+  #player iframe { display: block; width: 100%; border: 0; border-radius: 10px; background: #12060c; }
+  #player div { display: flex; justify-content: space-between; align-items: center; height: 46px; font-size: 16px; }
+  #player a, #player button { color: #e3b4c2; min-height: 44px; padding: 0 6px; display: inline-flex; align-items: center; text-decoration: none; }
+  #player a:hover, #player button:hover { color: #fff; }
+  a:focus-visible, button:focus-visible { outline: 1px solid #ff9db8; outline-offset: -6px; }
   @keyframes breathe { 50% { opacity: .45; } }
   @media (prefers-reduced-motion: reduce) { #open .hint { animation: none; } }
 </style>
@@ -47,6 +65,11 @@ const GIFT = {
 <p id="message" dir="auto"></p>
 <div id="open"><button id="bud" aria-label="افتحي الزهرة"></button><p class="name" dir="auto"></p><p class="hint">المسي الزهرة</p></div>
 <button id="again">إعادة</button>
+<div id="tune"><button id="mute">كتم</button><div><i></i></div></div>
+<button id="song">أغنية لكِ</button>
+<section id="player" aria-label="أغنية لكِ" hidden>
+  <div><a target="_blank" rel="noopener">لم تعمل؟ افتحيها في يوتيوب</a><button id="close">إغلاق</button></div>
+</section>
 
 <script>
 "use strict";
@@ -240,11 +263,27 @@ function haloSprite() {
 
 /* ── layout ── */
 let W, H, dpr, S, art = null, artKey = "";
+const FOOT = GIFT.song || GIFT.music ? 64 : 0;     // room for the music line or song button
+let midY = 0, foot = FOOT, footGoal = FOOT;                  // grows when the player sits under the bouquet
+function fit() {
+  const h = H - foot, words = $("message").offsetHeight + 24;      // the moon always stays below the message
+  S = Math.max(.1, Math.min(W / 440, h / 770, (h - words) / 605));
+  midY = Math.max(h / 2, words + 255 * S);
+  $("message").style.top = Math.max(words - 4, midY + (140 - VIEW[1]) * S) + "px";
+  $("again").style.bottom = foot > FOOT ? foot + 4 + "px" : "";
+}
+function seatPlayer() {                            // beside the bouquet on wide screens, below it on phones
+  const box = $("player"), open = !box.hidden, side = W / 2 - 250 * Math.min(W / 440, (H - FOOT) / 770) - 40, beside = side >= 260;
+  const w = beside ? Math.min(side, 520) : Math.min(W - 24, 480), h = Math.max(200, Math.round(w * 9 / 16));
+  footGoal = open && !beside ? h + 58 : FOOT;
+  if (!open) return;
+  box.querySelector("iframe").style.height = h + "px";
+  Object.assign(box.style, { width: w + "px", left: (beside ? 24 : (W - w) / 2) + "px", top: beside ? (H - h - 46) / 2 + "px" : "auto", bottom: beside ? "auto" : "4px" });
+}
 function layout() {
   W = innerWidth; H = innerHeight; dpr = Math.min(devicePixelRatio || 1, 2);
   canvas.width = Math.round(W * dpr); canvas.height = Math.round(H * dpr);
-  S = Math.min(W / 440, H / 770);
-  $("message").style.top = Math.max($("message").offsetHeight + 20, H / 2 + (140 - VIEW[1]) * S) + "px";
+  seatPlayer(); fit();
   const reach = Math.min(W, H) * .42;               // tappable area around the closed bud
   Object.assign($("bud").style, { top: H * .46 - reach * .12 + "px", width: reach * 1.1 + "px", height: reach * 1.5 + "px" });
   const key = S.toFixed(3) + "/" + dpr + "/" + Math.min(W, H);
@@ -390,7 +429,7 @@ function frame(clock, now, dt) {
   ctx.fillStyle = "#000"; ctx.fillRect(0, 0, cw, ch);
   const e = smooth(span(t, 2.2, 4.3)), macroR = Math.min(W, H) * .42 * dpr;
   const zoom = Math.exp(lerp(Math.log(macroR / (HERO_R * px)), 0, e));
-  const at = (p, k = 1) => [cw / 2 + (p[0] - VIEW[0]) * px * k, ch / 2 + (p[1] - VIEW[1]) * px * k];
+  const at = (p, k = 1) => [cw / 2 + (p[0] - VIEW[0]) * px * k, midY * dpr + (p[1] - VIEW[1]) * px * k];
   const home = at(HERO), hx = lerp(cw / 2, home[0], e), hy = lerp(ch * .46, home[1], e);
 
   nameSize = lerp(.25, NAMED, e);
@@ -451,14 +490,49 @@ function type(t) {
   $("message").style.visibility = n ? "visible" : "hidden";
 }
 
+const TOLD = 8 + clamp(GIFT.message.length * .08, 1.5, 9) + HOLD;      // moment the message is complete
+
+/* ── the song: YouTube is only contacted after she taps the button ── */
+const songButton = $("song"), box = $("player"), watch = "https://www.youtube.com/watch?v=" + GIFT.song;
+box.querySelector("a").href = watch;
+songButton.addEventListener("click", () => {
+  if (location.protocol === "file:") { open(watch, "_blank", "noopener"); return; }   // YouTube refuses to embed in local files
+  const f = document.createElement("iframe");
+  f.title = "Manwa Laage"; f.allow = "autoplay; encrypted-media; picture-in-picture; fullscreen"; f.allowFullscreen = true;
+  f.referrerPolicy = "strict-origin-when-cross-origin";
+  f.src = `https://www.youtube.com/embed/${GIFT.song}?autoplay=1&playsinline=1&rel=0`;
+  box.prepend(f); box.hidden = false; songButton.classList.remove("on"); seatPlayer();
+});
+$("close").addEventListener("click", () => { box.querySelector("iframe")?.remove(); box.hidden = true; seatPlayer(); });
+
 /* ── start, replay, clock ── */
 const gate = $("open"), bud = $("bud"), again = $("again");
 if (GIFT.name) { gate.querySelector(".name").textContent = "إلى " + GIFT.name; document.title = "إلى " + GIFT.name; } else gate.querySelector(".name").remove();
-const song = GIFT.music ? new Audio(GIFT.music) : null; if (song) song.loop = true;
+
+/* Music: starts with her tap, fades in, and the bouquet stays until it has finished. */
+let song = GIFT.music ? new Audio(GIFT.music) : null;
+const tune = $("tune"), mute = $("mute");
+function playSong() {
+  if (!song) return;
+  const s = song; s.currentTime = 0; s.volume = 0;
+  s.play().then(() => tune.classList.add("on")).catch(() => { if (s.error) noSong(); });
+}
+function noSong() { song = null; tune.classList.remove("on"); }          // file missing: offer the video button instead
+if (song) {
+  song.preload = "auto";
+  song.addEventListener("error", noSong);
+  song.addEventListener("ended", () => tune.classList.remove("on"));
+  document.addEventListener("visibilitychange", () => {                  // quiet while she is in another app
+    if (!song || !playing || song.ended) return;
+    if (document.hidden) song.pause(); else song.play().catch(() => {});
+  });
+}
+mute.addEventListener("click", () => { song.muted = !song.muted; mute.textContent = song.muted ? "تشغيل" : "كتم"; });
+
 let t = 0, playing = false, last = 0;
-const start = () => { t = calm ? END + 9 : 0; playing = true; burst = []; again.classList.remove("on"); };
-bud.addEventListener("click", () => { if (playing) return; gate.classList.add("gone"); bud.disabled = true; start(); if (song) song.play().catch(() => {}); });
-again.addEventListener("click", () => { start(); if (song) { song.currentTime = 0; song.play().catch(() => {}); } });
+const start = () => { t = calm ? END + 9 : 0; playing = true; burst = []; again.classList.remove("on"); songButton.classList.remove("on"); };
+bud.addEventListener("click", () => { if (playing) return; gate.classList.add("gone"); bud.disabled = true; start(); playSong(); });
+again.addEventListener("click", () => { start(); playSong(); });
 canvas.addEventListener("pointerdown", e => {      // touch the bouquet to shake petals loose
   if (!playing || t < 5 || calm) return;
   for (let i = 0; i < 12 && burst.length < 90; i++) { const a = Math.random() * TAU, v = 30 + Math.random() * 120;
@@ -467,8 +541,16 @@ canvas.addEventListener("pointerdown", e => {      // touch the bouquet to shake
 function tick(ms) {
   const dt = Math.min((ms - last) / 1000, .1); last = ms;
   if (playing && !calm) t += dt;
+  if (playing && song && !song.paused && song.currentTime - t > .4) t = song.currentTime;   // never fall behind the music
   frame(playing ? t : 0, calm ? 0 : ms / 1000, dt); type(playing ? t - HOLD : 0);
-  if (playing && t > END + HOLD) again.classList.add("on");
+  if (song && playing) {
+    if (song.volume < 1) song.volume = Math.min(1, song.volume + dt / 2.5);
+    if (song.duration) tune.querySelector("i").style.width = song.currentTime / song.duration * 100 + "%";
+  }
+  if (playing && t > Math.max(END + HOLD, TOLD) + .6) {
+    again.classList.toggle("on", !song || song.ended); songButton.classList.toggle("on", !song && !!GIFT.song && box.hidden);
+  }
+  if (Math.abs(footGoal - foot) > .5) { foot = calm ? footGoal : lerp(foot, footGoal, 1 - Math.exp(-6 * dt)); fit(); }
   requestAnimationFrame(tick);
 }
 addEventListener("resize", layout); layout();
