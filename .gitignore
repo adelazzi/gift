@@ -1,0 +1,3 @@
+# The reference videos are someone else's work: keep them off GitHub
+*.mp4
+.claude/
