@@ -233,7 +233,7 @@ function layout() {
 
 /* ── drawing ── */
 const rndS = randomizer(3);
-const stars = Array.from({ length: 110 }, () => ({ x: rndS(), y: rndS(), s: rndS() ** 3 * 1.4 + .6, a: .15 + rndS() * .5, p: rndS() * TAU, cross: rndS() > .93 }));
+const stars = Array.from({ length: 110 }, () => ({ x: rndS(), y: rndS(), s: rndS() ** 3 * 1.4 + .6, a: .15 + rndS() * .5, p: rndS() * TAU, cross: rndS() > .93, deep: .25 + rndS() * .75 }));
 const glints = Array.from({ length: 7 }, () => ({ p: rndS() * 9, every: 3 + rndS() * 4 }));
 const CAMERA = 4.4, CLOSE = .62, AWAY = 6.4;      // where the camera rests, and how near and far it may go
 let tilt = 0, lean = 0;                          // up-and-down turn and its speed
@@ -251,6 +251,107 @@ function glint(x, y, size, a) {
   ctx.globalAlpha = a; ctx.strokeStyle = "#ffe6ee"; ctx.lineWidth = Math.max(1, size * .12); ctx.beginPath();
   ctx.moveTo(x - size, y); ctx.lineTo(x + size, y); ctx.moveTo(x, y - size); ctx.lineTo(x, y + size); ctx.stroke();
 }
+/* ── the sky: a quiet night while she searches; her name turns it to rose and gold ── */
+const LIGHT = .75, WRITE = 4.6, LINK = 6.3, FALL = 4.4;   // finale: the light leaves her name, stars gather, lines join them, petals fall
+function clouds(list) {                          // soft coloured mist, painted once at low size and stretched
+  const c = surface(192, 192), g = c.getContext("2d");
+  for (const [x, y, size, rgb, a] of list) { const m = g.createRadialGradient(x * 192, y * 192, 0, x * 192, y * 192, size * 192);
+    m.addColorStop(0, `rgba(${rgb},${a})`); m.addColorStop(.5, `rgba(${rgb},${a * .42})`); m.addColorStop(1, `rgba(${rgb},0)`); g.fillStyle = m; g.fillRect(0, 0, 192, 192); }
+  return c;
+}
+const NIGHT = clouds([[.2, .2, .42, "120,44,128", .34], [.82, .34, .4, "150,34,84", .32], [.34, .84, .46, "72,40,132", .34], [.84, .86, .36, "140,40,96", .26]]);
+const DAWN = clouds([[.5, 1.06, .62, "255,128,104", .6], [.12, .9, .46, "226,78,104", .5], [.9, .86, .46, "206,70,104", .5], [.2, .08, .5, "150,40,110", .5], [.84, .12, .5, "176,48,96", .5]]);
+function constellation(text) {                   // thin the written name to single lines, set stars along them and remember which ones are joined
+  const size = 96, font = `400 ${size}px "Noto Naskh Arabic", "Noto Naskh Arabic UI", "Geeza Pro", "Segoe UI", ${SANS}`; meter.font = font;
+  const w = Math.ceil(meter.measureText(text).width + 40), h = size * 2, c = surface(w, h), g = c.getContext("2d", { willReadFrequently: true });
+  g.font = font; g.textAlign = "center"; g.textBaseline = "middle"; g.fillStyle = "#fff"; g.fillText(text, w / 2, h / 2);
+  const data = g.getImageData(0, 0, w, h).data, on = new Uint8Array(w * h); for (let i = 0; i < on.length; i++) on[i] = data[i * 4 + 3] > 110 ? 1 : 0;
+  const ring = [-w, -w + 1, 1, w + 1, w, w - 1, -1, -w - 1];
+  const flood = () => { const part = new Int32Array(w * h).fill(-1), all = [];      // separate strokes and dots
+    on.forEach((v, i) => { if (!v || part[i] >= 0) return; const todo = [i], got = []; part[i] = all.length; while (todo.length) { const j = todo.pop(); got.push(j); for (const d of ring) if (on[j + d] && part[j + d] < 0) { part[j + d] = all.length; todo.push(j + d); } } all.push(got); });
+    return { part, all }; };
+  const dots = [];                                 // a dot is one star, a joined pair of dots is two
+  for (const got of flood().all) { const X = got.map(i => i % w), Y = got.map(i => i / w | 0), l = Math.min(...X), r = Math.max(...X), t = Math.min(...Y), b = Math.max(...Y), y = (t + b) >> 1;
+    if (r - l > size * .36 || b - t > size * .2 || (r - l) > (b - t) * 3) continue; for (const i of got) on[i] = 0;
+    if (r - l > (b - t) * 1.35) dots.push(y * w + Math.round(l + (r - l) * .2), y * w + Math.round(r - (r - l) * .2)); else dots.push(y * w + ((l + r) >> 1)); }
+  for (let again = true; again;) { again = false;
+    for (const pass of [0, 1]) { const off = [];
+      for (let y = 1; y < h - 1; y++) for (let x = 1; x < w - 1; x++) { const i = y * w + x; if (!on[i]) continue;
+        const n = ring.map(d => on[i + d]), sum = n.reduce((a, b) => a + b, 0); if (sum < 2 || sum > 6) continue;
+        let turns = 0; for (let k = 0; k < 8; k++) if (!n[k] && n[(k + 1) % 8]) turns++;
+        if (turns !== 1 || (pass ? n[0] * n[2] * n[6] || n[0] * n[4] * n[6] : n[0] * n[2] * n[4] || n[2] * n[4] * n[6])) continue; off.push(i); }
+      for (const i of off) on[i] = 0; if (off.length) again = true; } }
+  const line = []; on.forEach((v, i) => { if (v) line.push(i); });
+  const { part } = flood();
+  const ends = i => ring.reduce((n, d) => n + on[i + d], 0) < 2, picks = [];
+  for (const i of [...line.filter(ends), ...line.filter(i => !ends(i))]) if (picks.every(j => part[j] !== part[i] || Math.hypot(i % w - j % w, (i / w | 0) - (j / w | 0)) > size * .11)) picks.push(i);
+  const strokes = picks.length; picks.push(...dots);
+  const owner = new Int32Array(w * h).fill(-1), todo = picks.slice(0, strokes), links = new Set(); todo.forEach((i, k) => owner[i] = k);
+  for (let q = 0; q < todo.length; q++) for (const d of ring) { const j = todo[q] + d; if (!on[j]) continue;
+    if (owner[j] < 0) { owner[j] = owner[todo[q]]; todo.push(j); } else if (owner[j] !== owner[todo[q]]) links.add([owner[j], owner[todo[q]]].sort((a, b) => a - b).join()); }
+  const xs = picks.map(i => i % w), ys = picks.map(i => i / w | 0), x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys), tall = y1 - y0 || 1;
+  return { wide: (x1 - x0) / tall, points: picks.map((_, k) => [(xs[k] - (x0 + x1) / 2) / tall, (ys[k] - (y0 + y1) / 2) / tall]), links: [...links].map(l => l.split(",").map(Number)) };
+}
+const written = GIFT.name ? constellation(GIFT.name) : null;
+function place() {                               // above the heart; beside it when there is no room above
+  const top = 14, room = midY + TOP * R * 1.04 - top, side = W / 2 - R;
+  if (room < 120 && side > 240) { const tall = Math.min(150, side * .62 / written.wide); return [W - side / 2, H * .24, tall]; }
+  const tall = Math.min(room * .66, 120, W * .6 / written.wide); return [W / 2, top + room * .5, tall];
+}
+function drawSky(now, cx, cy, whole, beat) {
+  const cw = canvas.width, ch = canvas.height, done = found >= 0, dawn = done ? smooth(span(found, LIGHT, LIGHT + 3)) : 0, near = CAMERA / D;
+  const drift = (pic, a, k) => { if (a <= 0) return; ctx.globalAlpha = a; const m = .16, sway = Math.sin(now * .07 + k) * m * .5, rise = Math.cos(now * .053 + k * 2) * m * .5;
+    ctx.drawImage(pic, (-m + sway + Math.sin(spin) * .05) * cw, (-m + rise - tilt * .04) * ch, cw * (1 + 2 * m), ch * (1 + 2 * m)); };
+  ctx.fillStyle = "#000"; ctx.globalAlpha = 1; ctx.fillRect(0, 0, cw, ch);
+  drift(NIGHT, (.62 + .38 * whole + beat * .3) * (1 - dawn * .55), 0); drift(DAWN, dawn * (.92 + beat * .08) * (1 - .65 * deep), 1.7);
+  const glow = ctx.createRadialGradient(cx, cy, 0, cx, cy, R * 1.5 * dpr);
+  glow.addColorStop(0, `rgba(96,18,44,${.2 + .32 * whole + beat * .14})`); glow.addColorStop(.6, `rgba(60,10,28,${.1 + .16 * whole + beat * .1})`); glow.addColorStop(1, "rgba(30,4,14,0)");
+  ctx.globalAlpha = 1; ctx.fillStyle = glow; ctx.fillRect(0, 0, cw, ch);
+  if (done && found > .45 && found < 3.4) {                // the light that leaves her name
+    const u = span(found, .45, 3.4), x = (hidden.X ?? midX) * dpr, y = (hidden.Y ?? midY) * dpr, far = Math.max(cw, ch) * (.12 + 1.1 * outCubic(u)), b = ctx.createRadialGradient(x, y, 0, x, y, far), a = Math.sin(Math.min(1, u * 1.5) * Math.PI / 2) * (1 - u) ** 1.4;
+    b.addColorStop(0, `rgba(255,206,190,${.55 * a})`); b.addColorStop(.35, `rgba(255,130,150,${.34 * a})`); b.addColorStop(1, "rgba(255,110,140,0)"); ctx.fillStyle = b; ctx.fillRect(0, 0, cw, ch);
+  }
+  /* stars: the far ones hardly move, the near ones slide as she turns the heart */
+  const gather = done && written ? smooth(span(found, WRITE, WRITE + 1.9)) : 0, [px, py, tall] = gather ? place() : [0, 0, 0], at = [];
+  const shift = 1 + .12 * (near - 1) / (1 + .25 * Math.abs(near - 1)), wrap = v => ((v % 1) + 1) % 1;
+  stars.forEach((s, i) => {
+    let x = ((wrap(s.x + spin * .035 * s.deep) - .5) * (1 + (shift - 1) * s.deep) + .5) * cw, y = ((wrap(s.y - tilt * .07 * s.deep) - .5) * (1 + (shift - 1) * s.deep) + .5) * ch, a = s.a * (.6 + .4 * Math.sin(now * 1.2 + s.p)) * (1 + dawn * .35), size = s.s;
+    const goal = gather && written.points[i];
+    if (goal) { x = lerp(x, (px + goal[0] * tall) * dpr, gather); y = lerp(y, (py + goal[1] * tall) * dpr, gather); const out = 1 - gather * deep; a = lerp(a, .8 + .2 * Math.sin(now * 2 + s.p), gather) * out; size = lerp(size, 2.7, gather); at[i] = [x, y];
+      ctx.globalAlpha = a * gather * .28; ctx.fillStyle = "#ffc9a8"; ctx.beginPath(); ctx.arc(x, y, size * 2.3 * dpr, 0, TAU); ctx.fill();
+      ctx.globalAlpha = a; ctx.fillStyle = "#fff3ea"; ctx.beginPath(); ctx.arc(x, y, size * .62 * dpr, 0, TAU); ctx.fill(); return; }
+    if (s.cross) glint(x, y, 4 * dpr, a); else { ctx.fillStyle = "#ffe9ee"; ctx.globalAlpha = Math.min(1, a); ctx.fillRect(x, y, size * dpr, size * dpr); }
+  });
+  if (gather && found > LINK) {                            // written from right to left, like the word itself
+    ctx.strokeStyle = "#ffd9c4"; ctx.lineWidth = 1.4 * dpr; ctx.globalAlpha = .75 * (1 - deep); ctx.beginPath();
+    for (let [a, b] of written.links) { if (!at[a] || !at[b]) continue; if (written.points[a][0] < written.points[b][0]) [a, b] = [b, a];
+      const late = LINK + (.5 - written.points[a][0] / written.wide) * 1.2, u = span(found, late, late + .4); if (!u) continue;
+      ctx.moveTo(...at[a]); ctx.lineTo(lerp(at[a][0], at[b][0], u), lerp(at[a][1], at[b][1], u)); }
+    ctx.stroke();
+  }
+  if (!calm) SHOOTING.forEach(([when, x, y, slope, every], i) => {   // shooting stars, each now and then
+    const since = done ? found - when : i ? -1 : now % 17 - 9, u = span(since < 0 ? -1 : since % every, 0, .95); if (since < 0 || !u || u === 1) return;
+    const far = .62 * Math.max(cw, ch * .7), hx = x * cw - u * far, hy = y * ch + u * far * slope, k = .2 * Math.sin(u * Math.PI), tx = hx + far * k, ty = hy - far * k * slope, g = ctx.createLinearGradient(hx, hy, tx, ty);
+    g.addColorStop(0, "#fff"); g.addColorStop(.25, "rgba(255,210,200,.6)"); g.addColorStop(1, "rgba(255,170,180,0)"); ctx.globalAlpha = Math.sin(u * Math.PI) * .9; ctx.strokeStyle = g; ctx.lineWidth = 1.8 * dpr; ctx.lineCap = "round";
+    ctx.beginPath(); ctx.moveTo(hx, hy); ctx.lineTo(tx, ty); ctx.stroke(); ctx.lineCap = "butt"; });
+  ctx.globalAlpha = 1;
+}
+const SHOOTING = [[1.5, .95, .06, .42, 13], [2.05, 1.1, .3, .36, 17], [2.7, .7, .02, .5, 19], [3.3, 1.05, .16, .3, 23]];   // when, from where, how steep, how often
+
+/* ── rose petals: most fall behind the heart, a few in front; they end with the song ── */
+const PETALS = [["#ff9fba", "#c93a68"], ["#ffc4cf", "#e0607f"], ["#f26d8f", "#9c1f48"]].map(([light, dark]) => {
+  const c = surface(64, 64), g = c.getContext("2d"), f = g.createLinearGradient(32, 4, 32, 60); f.addColorStop(0, light); f.addColorStop(1, dark); g.fillStyle = f;
+  g.beginPath(); g.moveTo(32, 60); g.bezierCurveTo(4, 46, 2, 14, 20, 6); g.quadraticCurveTo(28, 3, 32, 11); g.quadraticCurveTo(36, 3, 44, 6); g.bezierCurveTo(62, 14, 60, 46, 32, 60); g.fill();
+  g.strokeStyle = "rgba(255,235,240,.28)"; g.lineWidth = 1.5; g.beginPath(); g.moveTo(32, 56); g.quadraticCurveTo(29, 34, 32, 14); g.stroke(); return c; });
+const petals = Array.from({ length: 30 }, (_, i) => ({ x: rndS(), wait: rndS() * 9, pace: .055 + rndS() * .05, size: 8 + rndS() * 9, p: rndS() * TAU, pic: PETALS[i % 3], front: i % 5 === 0 }));
+let petalFade = 1;
+function drawPetals(now, front) {
+  if (calm || found < FALL || !petalFade) return;
+  for (const p of petals) { if (p.front !== front) continue;
+    const u = (found - FALL - p.wait) * p.pace; if (u < 0) continue; const y = (u % 1.16 - .08) * H, x = (((p.x + Math.floor(u / 1.16) * .37) % 1) * 1.1 - .05) * W + Math.sin(now * .7 + p.p) * 26, k = p.size * (front ? 1.35 : 1) * dpr;
+    ctx.save(); ctx.translate(x * dpr, y * dpr); ctx.rotate(Math.sin(now * .55 + p.p) * 1.3 + p.p); ctx.scale(1, .35 + .65 * Math.abs(Math.cos(now * .9 + p.p * 2))); ctx.globalAlpha = (front ? .9 : .66) * petalFade; ctx.drawImage(p.pic, -k, -k, k * 2, k * 2); ctx.restore(); }
+}
+
 function glowHeart(x, y, k, a) {                 // the small glowing heart: the one she taps first, and the one at the very centre
   ctx.save(); ctx.translate(x, y); ctx.lineJoin = "round";
   ctx.beginPath(); CURVE.forEach(p => ctx.lineTo(p[0] * k, p[1] * k)); ctx.closePath();
@@ -262,20 +363,16 @@ function glowHeart(x, y, k, a) {                 // the small glowing heart: the
 function frame(t, now, dt) {
   deep = 1 - smooth(span(D, 1.5, 3.1));
   const cw = canvas.width, ch = canvas.height, cx = midX * dpr, cy = midY * dpr;
-  ctx.globalAlpha = 1; ctx.fillStyle = "#000"; ctx.fillRect(0, 0, cw, ch);
-  const whole = smooth(span(t, .8, 3)), glow = ctx.createRadialGradient(cx, cy, 0, cx, cy, R * 1.5 * dpr);
-  glow.addColorStop(0, `rgba(96,18,44,${.2 + .32 * whole})`); glow.addColorStop(.6, `rgba(60,10,28,${.1 + .16 * whole})`); glow.addColorStop(1, "rgba(30,4,14,0)");
-  ctx.fillStyle = glow; ctx.fillRect(0, 0, cw, ch);
-  ctx.fillStyle = "#ffe9ee";
-  for (const s of stars) { const a = s.a * (.6 + .4 * Math.sin(now * 1.2 + s.p));
-    if (s.cross) glint(s.x * cw, s.y * ch, 4 * dpr, a); else { ctx.globalAlpha = a; ctx.fillRect(s.x * cw, s.y * ch, s.s * dpr, s.s * dpr); } }
-
+  const whole = smooth(span(t, .8, 3));
   const since = now - beatAt, thump = since < 1.2 ? Math.exp(-since * 5) * Math.sin(since * 11) : 0;
   const done = found >= 0, near0 = hidden && !done && t > TELL ? smooth(clamp(((hidden.pz || 0) + .05) / .4)) : 0;
   const help = done ? 0 : smooth(span(seeking, 25, 60));             // the longer she searches, the more it sparkles
   beatPhase += dt * (done ? 3.4 : lerp(2.2, 7.5, near0));            // the heart beats faster when her name faces her
   const still = done ? smooth(span(found, .7, 1.6)) : 1;
   const pulse = 1 + whole * still * lerp(.01, .032, near0) * Math.max(0, Math.sin(beatPhase)) ** 4 + thump * .12;
+  const dark = done ? smooth(span(found, 0, .18)) * (1 - smooth(span(found, .6, 1.1))) : 0;      // for a breath, only her name is lit
+  drawSky(now, cx, cy, whole, whole * still * Math.max(0, Math.sin(beatPhase)) ** 4); drawPetals(now, false);
+  if (dark) { ctx.globalAlpha = dark * .9; ctx.fillStyle = "#000"; ctx.fillRect(0, 0, cw, ch); }
   const c = Math.cos(spin), s = Math.sin(spin), bob = Math.sin(now * .8) * .018 * whole, ct = Math.cos(tilt), st = Math.sin(tilt);
   for (const w of words) {
     const a = 1 - outCubic(span(t, w.late * .75, w.late * .75 + 2.3));
@@ -305,7 +402,7 @@ function frame(t, now, dt) {
     const veil = hole && done && !w.fly ? smooth(span(found, FLY, CROWN + .4)) * smooth(clamp(2.6 - 2 * Math.hypot((X - hx) / ((hole.half + .1) * atCore * R * dpr), (Y - hy + .05 * atCore * R * dpr) / (.3 * atCore * R * dpr)))) * (1 - deep) : 0;
     const v = w.sx === null || dt === 0 ? 0 : X - w.sx; w.sx = X;
     if (X + dw / 2 < 0 || X - dw / 2 > cw || Y + dh / 2 < 0 || Y - dh / 2 > ch) continue;
-    let alpha = wait * (1 - .35 * w.away) * (1 - w.gone) * smooth(span(gap, .42, .72)) * (w.inner ? deep : 1); w.seen = alpha; if (!alpha) continue;
+    let alpha = wait * (1 - .35 * w.away) * (1 - w.gone) * smooth(span(gap, .42, .72)) * (w.inner ? deep : 1) * (w === hidden ? 1 : 1 - dark * .94); w.seen = alpha; if (!alpha) continue;
     if (quiet) alpha *= 1 - quiet * .93 * smooth(clamp(2.2 - 2 * Math.hypot((X - cx) / (R * 1.0 * dpr), (Y - cy - R * .28 * dpr) / (R * .95 * dpr))));
     alpha *= 1 - .9 * veil;                                // words thin out as they pass her name
     if (w.away > .02 && Math.abs(v) > 4 * dpr && Math.abs(v) < cw / 3) {   // streaks while flying
@@ -334,7 +431,7 @@ function frame(t, now, dt) {
     if (w.seen > .5) glint((w.X + w.kind.w * .4 * w.near) * dpr, w.Y * dpr, 9 * dpr * Math.sin(u / .9 * Math.PI), whole * Math.sin(u / .9 * Math.PI));
   });
   const seed = 1 - smooth(span(t, 0, .7)); if (seed) glowHeart(cx, cy, R * .25 * (1 + .05 * Math.sin(now * 2.4)) * lerp(1.7, 1, seed) * dpr, seed);
-  if (sparks.length) drawSparks(now); sharpen(); ctx.globalAlpha = 1;
+  drawPetals(now, true); if (sparks.length) drawSparks(now); sharpen(); ctx.globalAlpha = 1;
 }
 
 /* ── words on screen: one at a time, so joined Arabic letters stay joined ── */
@@ -357,11 +454,12 @@ function say(text, ms = 2200) { $("say").textContent = text; $("say").classList.
 
 /* ── touch sounds: soft plucked strings, always in the song's own key (F minor), so every word she taps fits the music ── */
 const NOTES = [65, 68, 70, 72, 75, 77, 80, 82, 84, 87, 89];
+const LEVEL = .2 * GIFT.touch;
 let sound = null, out = null, silent = false;
 function tuneUp() {                                // browsers allow sound only after a touch
   const Audio_ = window.AudioContext || window.webkitAudioContext; if (!Audio_ || !GIFT.touch) return;
   if (!sound) {
-    sound = new Audio_(); out = sound.createGain(); out.gain.value = .42 * GIFT.touch;
+    sound = new Audio_(); out = sound.createGain(); out.gain.value = silent ? 0 : LEVEL;
     const soft = sound.createDynamicsCompressor(), echo = sound.createDelay(1), back = sound.createGain(), air = sound.createBiquadFilter();
     echo.delayTime.value = .27; back.gain.value = .34; air.type = "lowpass"; air.frequency.value = 2200;
     out.connect(soft); out.connect(echo); echo.connect(air); air.connect(back); back.connect(echo); air.connect(soft); soft.connect(sound.destination);
@@ -390,7 +488,8 @@ const sing = { word(x, y) { pluck(NOTES[noteAt(y)], { side: (x - midX) / R }); }
   sweet(x, y) { const i = Math.min(noteAt(y), NOTES.length - 3), side = (x - midX) / R; pluck(NOTES[i], { side }); pluck(NOTES[i + 2], { side, late: .09, loud: .7 }); },
   near() { thud(); thud(.24, .7); },               // the little heart at the centre
   found() { thud(0, 1.1); thud(.26, .8); [0, 1, 3, 4, 5, 6, 8, 10].forEach((n, i) => pluck(NOTES[n], { late: FLIP + i * .15, loud: .75, side: i % 2 ? .4 : -.4, long: 1.3 }));
-    [53, 65, 72, 77, 80].forEach((n, i) => pluck(n, { late: CROWN + i * .035, loud: .8, long: 2 })); } };
+    [53, 65, 72, 77, 80].forEach((n, i) => pluck(n, { late: CROWN + i * .035, loud: .8, long: 2 }));
+    [10, 8, 9, 7, 8, 6].forEach((n, i) => pluck(NOTES[n], { late: LINK + i * .22, loud: .4, side: .5 - i * .2, long: 1.5 })); } };
 
 /* little hearts that fly off the word she touched */
 let sparks = [];
@@ -412,13 +511,13 @@ if (song) {
   song.preload = "auto"; song.addEventListener("error", noSong); song.addEventListener("ended", () => tune.classList.remove("on"));
   document.addEventListener("visibilitychange", () => { if (!song || !playing || song.ended) return; if (document.hidden) { song.pause(); if (sound) sound.suspend(); } else song.play().catch(() => {}); });
 }
-mute.addEventListener("click", () => { silent = song.muted = !song.muted; mute.textContent = song.muted ? "تشغيل" : "كتم"; });
+mute.addEventListener("click", () => { silent = song.muted = !song.muted; if (out) out.gain.value = silent ? 0 : LEVEL; mute.textContent = song.muted ? "تشغيل" : "كتم"; });
 
 /* ── start, replay, touch ── */
 if (GIFT.name) { gate.querySelector(".name").textContent = "إلى " + GIFT.name; document.title = "إلى " + GIFT.name; }
 const FACE = -.55;                               // the heart turns to face her just as it comes together
 let explored = false;                            // has she zoomed yet?
-function begin() { t = calm ? 30 : 0; spin = calm ? 0 : FACE; push = lean = tilt = 0; home(); D = CAMERA; eyeX = eyeY = 0; explored = false; playing = true; seeking = 0; found = -1; touched = -9; pickSpot = Math.random();
+function begin() { t = calm ? 30 : 0; spin = calm ? 0 : FACE; push = lean = tilt = 0; home(); D = CAMERA; eyeX = eyeY = 0; explored = false; playing = true; seeking = 0; found = -1; petalFade = 1; touched = -9; pickSpot = Math.random();
   for (const w of words) { w.kind = w.own; w.lit = -9; } hide(); again.classList.remove("on"); $("say").classList.remove("on"); playSong(); }
 start.addEventListener("click", () => { if (playing) return; tuneUp(); thud(); thud(.24, .7); gate.classList.add("gone"); start.disabled = true; begin(); });
 again.addEventListener("click", () => { tuneUp(); begin(); });
@@ -426,7 +525,7 @@ function tap(x, y) {
   beatAt = performance.now() / 1000; tuneUp();
   const open = w => w.seen > .25 && (w.pz > -.02 || deep > .5), off = w => Math.hypot(Math.max(0, Math.abs(x - w.X) - w.kind.text * w.near / 2), Math.max(0, Math.abs(y - w.Y) - w.kind.px * w.near / 2));
   if (game && found < 0 && t > TELL && open(hidden) && off(hidden) < 16) {       // a generous target for a small word
-    found = calm ? 99 : 0; home(); sing.found(); burst(hidden.X, hidden.Y, 16); $("say").classList.remove("on"); if (navigator.vibrate) navigator.vibrate([40, 120, 60]); return;
+    found = calm ? 99 : 0; home(); sing.found(); if (song) song.volume = .2; burst(hidden.X, hidden.Y, 16); $("say").classList.remove("on"); if (navigator.vibrate) navigator.vibrate([40, 120, 60]); return;
   }
   const at = CAMERA / D * R;
   if (deep > .9 && GIFT.core && Math.hypot(x - midX + eyeX * at, y - midY + eyeY * at) < .1 * at) { say(GIFT.core, 4000); sing.near(); burst(x, y, 12); return; }
@@ -483,6 +582,7 @@ function tick(ms) {
   if (playing && !calm) { t += dt; if (song && !song.paused && song.currentTime - t > .4) t = song.currentTime; }
   if (playing && game && found < 0 && t > TELL) seeking += dt;
   if (found >= 0) found += dt;
+  if (song && song.ended) petalFade = Math.max(0, petalFade - dt / 5);
   const follow = calm ? 1 : 1 - Math.exp(-(held ? 16 : 5) * dt);                 // the camera glides to where she asked
   D *= (goal / D) ** follow; eyeX += (goalX - eyeX) * follow; eyeY += (goalY - eyeY) * follow;
   if (!held) {
