@@ -22,16 +22,18 @@ jobs:
       - name: Check the page's code for mistakes
         run: |
           node -e '
-            const html = require("fs").readFileSync("index.html", "utf8");
-            const scripts = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)];
-            if (!scripts.length) throw new Error("No script found in index.html");
-            scripts.forEach(s => new Function(s[1]));
-            console.log("OK:", scripts.length, "scripts checked");
+            const fs = require("fs");
+            for (const file of fs.readdirSync(".").filter(f => f.endsWith(".html"))) {
+              const scripts = [...fs.readFileSync(file, "utf8").matchAll(/<script>([\s\S]*?)<\/script>/g)];
+              if (!scripts.length) throw new Error("No script found in " + file);
+              scripts.forEach(s => new Function(s[1]));
+              console.log("OK:", file);
+            }
           '
       - name: Collect only the files the page needs
         run: |
           mkdir _site
-          cp index.html _site/
+          cp *.html _site/                 # the flower waits in its own folder and is not published
           find . -maxdepth 1 -type f \( -name '*.mp3' -o -name '*.m4a' \) -exec cp {} _site/ \;
       - uses: actions/configure-pages@v6
       - uses: actions/upload-pages-artifact@v5

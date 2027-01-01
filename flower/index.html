@@ -1,0 +1,562 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#000000">
+<title>إليكِ</title>
+<script>
+/* ───────────── EDIT THIS PART ───────────── */
+const GIFT = {
+  name: "آية",                               // glows inside the main flower, and on the first screen
+  message: "أميرتي،\nأعرف أنكِ مريضة،\nوأتمنى أن يحسّن هذا مزاجكِ.",   // use \n for a new line; any language works
+  music: "fllower.m4a",                      // put this file next to index.html: it starts when the flower opens
+  song: ""                                   // optional: a YouTube video id, shown as a button if there is no music file
+};
+/* ────────────────────────────────────────── */
+</script>
+<style>
+  * { box-sizing: border-box; margin: 0; }
+  html, body { height: 100%; background: #000; overflow: hidden; }
+  body { color: #fbeff2; font-family: "Noto Naskh Arabic", "Noto Naskh Arabic UI", "Geeza Pro", "Segoe UI", Tahoma, "Noto Sans Arabic", sans-serif;
+         -webkit-tap-highlight-color: transparent; }
+  canvas { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: manipulation; }
+  #message { position: fixed; left: 24px; right: 24px; text-align: center; transform: translateY(-100%); pointer-events: none;
+             font-size: clamp(19px, 2.7vh, 28px); font-weight: 400; line-height: 1.7;
+             white-space: pre-line; overflow-wrap: break-word; text-shadow: 0 0 14px rgba(255,170,195,.55); }
+  #message .rest { color: transparent; text-shadow: none; }
+  button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; }
+  #open { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 10px;
+          padding: 0 24px max(14vh, 60px); text-align: center; pointer-events: none; transition: opacity .6s; }
+  #bud { position: absolute; left: 50%; transform: translate(-50%, -50%); border-radius: 50%; pointer-events: auto; }
+  #open.gone #bud { pointer-events: none; }
+  #open .name { font-size: 28px; overflow-wrap: anywhere; }
+  #open .hint { font-size: 18px; color: #d9a9b7; animation: breathe 2.8s ease-in-out infinite; }
+  #open.gone { opacity: 0; }
+  #again { position: fixed; right: max(12px, env(safe-area-inset-right)); bottom: max(12px, env(safe-area-inset-bottom));
+           min-width: 44px; min-height: 44px; padding: 0 12px; font-size: 16px; color: #b98a98; opacity: 0; visibility: hidden;
+           transition: opacity .8s, visibility .8s; }
+  #again.on { opacity: 1; visibility: visible; }
+  #again:hover { color: #fbeff2; }
+  #song { position: fixed; left: 50%; bottom: max(12px, env(safe-area-inset-bottom)); transform: translateX(-50%); min-height: 46px; padding: 0 24px;
+          font-size: 19px; border: 1px solid rgba(255,170,195,.65); border-radius: 23px; background: rgba(70,18,42,.75);
+          opacity: 0; visibility: hidden; transition: opacity .8s, visibility .8s, background .2s; }
+  #song.on { opacity: 1; visibility: visible; }
+  #song:hover { background: rgba(120,34,70,.85); }
+  #tune { position: fixed; left: 50%; bottom: max(12px, env(safe-area-inset-bottom)); transform: translateX(-50%); width: min(56vw, 320px);
+          display: flex; align-items: center; gap: 12px; opacity: 0; visibility: hidden; transition: opacity 1s, visibility 1s; }
+  #tune.on { opacity: 1; visibility: visible; }
+  #tune button { min-width: 64px; min-height: 44px; font-size: 16px; color: #e3b4c2; }
+  #tune div { flex: 1; height: 2px; background: rgba(255,170,195,.22); border-radius: 1px; }
+  #tune i { display: block; height: 100%; width: 0; background: #ff9db8; border-radius: 1px; box-shadow: 0 0 8px #ff7fa5; }
+  #player { position: fixed; }
+  #player[hidden] { display: none; }
+  #player iframe { display: block; width: 100%; border: 0; border-radius: 10px; background: #12060c; }
+  #player div { display: flex; justify-content: space-between; align-items: center; height: 46px; font-size: 16px; }
+  #player a, #player button { color: #e3b4c2; min-height: 44px; padding: 0 6px; display: inline-flex; align-items: center; text-decoration: none; }
+  #player a:hover, #player button:hover { color: #fff; }
+  a:focus-visible, button:focus-visible { outline: 1px solid #ff9db8; outline-offset: -6px; }
+  @keyframes breathe { 50% { opacity: .45; } }
+  @media (prefers-reduced-motion: reduce) { #open .hint { animation: none; } }
+</style>
+</head>
+<body>
+<canvas id="c" role="img" aria-label="باقة من أزهار الكرز المضيئة تحت ضوء القمر"></canvas>
+<p id="message" dir="auto"></p>
+<div id="open"><button id="bud" aria-label="افتحي الزهرة"></button><p class="name" dir="auto"></p><p class="hint">المسي الزهرة</p></div>
+<button id="again">إعادة</button>
+<div id="tune"><button id="mute">كتم</button><div><i></i></div></div>
+<button id="song">أغنية لكِ</button>
+<section id="player" aria-label="أغنية لكِ" hidden>
+  <div><a target="_blank" rel="noopener">لم تعمل؟ افتحيها في يوتيوب</a><button id="close">إغلاق</button></div>
+</section>
+
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+const canvas = $("c"), ctx = canvas.getContext("2d");
+const TAU = Math.PI * 2;
+const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+/* ── helpers ── */
+const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
+const lerp = (a, b, t) => a + (b - a) * t;
+const span = (t, a, b) => clamp((t - a) / (b - a));
+const smooth = x => x * x * (3 - 2 * x);
+const outCubic = x => 1 - (1 - x) ** 3;
+const outBack = x => 1 + 2.2 * (x - 1) ** 3 + 1.2 * (x - 1) ** 2;
+function randomizer(seed) {                    // same bouquet on every visit
+  return () => { seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed);
+    t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+}
+const bez = (p, t) => { const u = 1 - t, a = u*u*u, b = 3*u*u*t, c = 3*u*t*t, d = t*t*t;
+  return [a*p[0]+b*p[2]+c*p[4]+d*p[6], a*p[1]+b*p[3]+c*p[5]+d*p[7]]; };
+const surface = (w, h) => { const c = document.createElement("canvas"); c.width = Math.max(1, Math.ceil(w)); c.height = Math.max(1, Math.ceil(h)); return c; };
+
+/* Soft glow without ctx.filter (missing in older Safari): shrink, then enlarge. */
+function glow(src, strength, factor) {
+  const out = surface(src.width, src.height), o = out.getContext("2d");
+  let a = src;
+  for (let f = 1; f < factor; f *= 2) {
+    const b = surface(a.width / 2, a.height / 2); b.getContext("2d").drawImage(a, 0, 0, b.width, b.height); a = b;
+  }
+  while (a.width * 2 < src.width) {
+    const b = surface(a.width * 2, a.height * 2), g = b.getContext("2d"); g.imageSmoothingQuality = "high";
+    g.drawImage(a, 0, 0, b.width, b.height); a = b;
+  }
+  o.globalAlpha = strength; o.drawImage(a, 0, 0, out.width, out.height);
+  o.globalAlpha = 1; o.drawImage(src, 0, 0);
+  return out;
+}
+
+/* ── the scene, in a 716 × 790 space ── */
+const HERO = [343, 369], KNOT = [399, 608], VIEW = [340, 405];
+const BIG = [[299,301],[424,374],[277,417],[380,290]];
+const MID = [[340,318],[384,345],[300,360],[391,408],[323,429],[357,451],[447,430],[229,375],[453,325],[237,309],[422,270],
+             [265,259],[323,253],[381,243],[206,428],[492,358],[280,473],[326,488],[370,488],[410,468]];
+const SMALL = [[316,228],[461,285],[206,335],[175,395],[206,463],[508,325],[511,390]];
+const rnd = randomizer(42);
+const flowers = [];
+const plant = (list, kind, r, from, gap) => list.forEach(([x, y], i) => flowers.push({
+  x, y, kind, r: r * (.93 + rnd() * .16), turn: rnd() * TAU, tilt: rnd() * Math.PI, squash: .84 + rnd() * .16,
+  born: from + i * gap, phase: rnd() * TAU }));
+plant(MID, "mid", 36, 6.0, .16);
+plant(SMALL, "small", 22, 8.7, .15);
+plant(BIG, "big", 55, 4.7, .4);
+const HERO_R = 55;
+const hero = { x: HERO[0], y: HERO[1], kind: "big", r: HERO_R, turn: -1.66, tilt: 0, squash: 1, born: -9, phase: 1 };
+flowers.push(hero);
+const END = 11.5;
+const NAMED = .36, HOLD = GIFT.name ? 1.6 : 0;      // size of the centre holding the name; pause to read it
+
+const stems = flowers.map((f, i) => {
+  const dx = f.x - KNOT[0], dy = f.y - KNOT[1], kx = KNOT[0] + (rnd() - .5) * 11, foot = 414 + dx * -.13 + (rnd() - .5) * 44;
+  return { f, up: [kx, KNOT[1], KNOT[0] + dx * .16, KNOT[1] + dy * .36, f.x - dx * .20, f.y - dy * .34, f.x, f.y],
+    down: [kx, KNOT[1], kx, KNOT[1] + 40, foot, 690, foot + (foot - 405) * .3, 738 + rnd() * 12], from: 2.7 + rnd() * .8, w: .8 + rnd() * .8 };
+});
+const threads = Array.from({ length: 26 }, () => { const s = rnd() * 2 - 1;
+  return [KNOT[0] + s * 8, KNOT[1], KNOT[0] + s * 10, 650, 410 + s * 36, 690, 414 + s * 44, 735 + rnd() * 14]; });
+const wrap = [];                                // sheer paper around the stems
+for (let i = 0; i <= 8; i++) { const s = i / 8;
+  const tx = lerp(146, 546, s), ty = lerp(424, 330, s) + Math.sin(s * Math.PI) * 60;
+  wrap.push([lerp(385, 413, s), 604, lerp(355, 425, s), 548, lerp(210, 505, s), lerp(505, 455, s), tx, ty]); }
+
+const stars = Array.from({ length: 170 }, () => ({ x: rnd(), y: rnd(), s: rnd() ** 3 * 1.3 + .5, a: .15 + rnd() * .55, p: rnd() * TAU }));
+const drift = Array.from({ length: 30 }, () => ({ x: rnd(), y: rnd(), v: .6 + rnd() * .9, s: 6 + rnd() * 6, p: rnd() * TAU, spin: .5 + rnd() * 1.4, a: .4 + rnd() * .6 }));
+
+/* ── sprites ── */
+/* Heart-notched petal in polar form: radius as a function of the angle from its axis. */
+const HALF = .56;
+const petalR = q => Math.pow(Math.max(0, Math.cos(Math.PI / 2 * Math.pow(Math.abs(q), 1.3))), .5)
+                  * (1 - .25 * Math.exp(-Math.pow(Math.abs(q) / .172, 1.85)));
+const LOOKS = {
+  outer: { throat: "235,75,140", mid: "120,80,125", edge: "70,70,80", body: [.95,.42,.22], dot: ["235,240,235","205,185,215"], n: 1500, rim: "255,255,255", dark: .3, glow: .75 },
+  inner: { throat: "255,70,150", mid: "250,165,205", edge: "215,200,225", body: [.95,.72,.42], dot: ["255,250,255","255,205,228"], n: 1500, rim: "255,255,255", dark: .5, glow: .6 },
+  big:   { throat: "226,62,108", mid: "140,62,92", edge: "150,125,138", body: [.8,.42,.24], dot: ["255,255,255","255,240,244","255,200,218"], n: 300, rim: "255,246,249", dark: .3, glow: .9 },
+  mid:   { throat: "240,98,112", mid: "178,62,88", edge: "140,66,86", body: [.8,.42,.2], dot: ["255,225,230","255,170,188"], n: 80, rim: "255,218,226", dark: .3, glow: .9 },
+  small: { throat: "255,140,165", mid: "242,86,122", edge: "232,92,126", body: [.95,.75,.5], dot: ["255,225,232"], n: 14, rim: "255,225,234", dark: .3, glow: .9 },
+};
+function petalSprite(name, L, slim = 1) {
+  const k = LOOKS[name], r = randomizer(name.length * 77 + 5), half = HALF * slim;
+  const pad = Math.max(6, L * .16), w = L * 1.02 + pad * 2, h = L * 1.2 + pad * 2, c = surface(w, h), g = c.getContext("2d");
+  const at = (q, u = 1) => { const R = L * petalR(q) * u; return [R * Math.cos(q * half), R * Math.sin(q * half)]; };
+  const outline = () => { g.beginPath(); for (let i = 0; i <= 90; i++) g.lineTo(...at(i / 45 - 1)); g.closePath(); };
+  g.translate(pad, h / 2);
+  outline(); g.fillStyle = `rgba(8,2,6,${k.dark})`; g.fill();
+  const shade = g.createRadialGradient(0, 0, 0, 0, 0, L);
+  shade.addColorStop(0, `rgba(${k.throat},${k.body[0]})`); shade.addColorStop(.3, `rgba(${k.throat},${k.body[0] * .8})`);
+  shade.addColorStop(.6, `rgba(${k.mid},${k.body[1]})`); shade.addColorStop(1, `rgba(${k.edge},${k.body[2]})`);
+  g.fillStyle = shade; g.fill();
+  g.save(); g.clip();
+  for (const q of [-.62, -.34, -.12, .12, .34, .62]) {          // creases
+    const [x, y] = at(q, .85), l = g.createLinearGradient(0, 0, x, y);
+    l.addColorStop(0, `rgba(120,10,60,.55)`); l.addColorStop(1, "rgba(120,10,60,0)");
+    g.strokeStyle = l; g.lineWidth = L * .022; g.beginPath(); g.moveTo(0, 0); g.lineTo(x, y); g.stroke();
+  }
+  const count = Math.round(k.n * clamp(L / 190, .5, 1)), size = Math.max(.42, L * (k.n > 1000 ? .0038 : .013));
+  for (let i = 0; i < count; i++) {
+    const u = Math.pow(r(), .55), [x, y] = at(r() * 1.9 - .95, .12 + u * .86);
+    g.fillStyle = `rgba(${k.dot[r() * k.dot.length | 0]},${.35 + r() * .65})`;
+    g.beginPath(); g.arc(x, y, size * (.6 + r() * .7), 0, TAU); g.fill();
+  }
+  g.restore();
+  g.lineJoin = "round"; g.beginPath();                          // bright rim, fading toward the centre
+  for (let i = 0; i <= 80; i++) g.lineTo(...at(lerp(-.93, .93, i / 80)));
+  const rim = g.createRadialGradient(0, 0, L * .3, 0, 0, L * .8);
+  rim.addColorStop(0, `rgba(${k.rim},.15)`); rim.addColorStop(1, `rgba(${k.rim},.95)`);
+  g.strokeStyle = rim; g.lineWidth = Math.max(.8, L * (k.n > 1000 ? .007 : .024)); g.stroke();
+  return { img: glow(c, k.glow, clamp(L * .06, 2, 16)), ox: pad / L, oy: h / 2 / L, w: c.width / L, h: c.height / L };
+}
+function coreSprite(kind, R) {
+  const c = surface(R * 4, R * 4), g = c.getContext("2d"), m = c.width / 2;
+  g.translate(m, m);
+  if (kind === "macro") {
+    g.fillStyle = "rgba(92,82,92,.96)"; g.beginPath(); g.arc(0, 0, R * .94, 0, TAU); g.fill();
+    for (let i = 0; i < 300; i++) { const d = R * 1.45 * Math.sqrt(i / 300), a = i * 2.39996, out = d > R * .94;
+      g.fillStyle = out ? "rgba(255,150,195,.8)" : "rgba(240,238,235,.95)"; g.beginPath(); g.arc(d * Math.cos(a), d * Math.sin(a), R * (out ? .021 : .03), 0, TAU); g.fill(); }
+    return glow(c, .35, 4);
+  }
+  if (kind === "big") {
+    g.fillStyle = "rgba(75,45,50,.85)"; g.beginPath(); g.arc(0, 0, R, 0, TAU); g.fill();
+    for (let i = 0; i < 42; i++) { const d = R * Math.sqrt(i / 42), a = i * 2.39996;
+      g.fillStyle = i % 3 ? "#e9dfa6" : "#b9e0b4"; g.beginPath(); g.arc(d * Math.cos(a), d * Math.sin(a), R * .095, 0, TAU); g.fill(); }
+    return glow(c, .5, 4);
+  }
+  const q = g.createRadialGradient(0, 0, 0, 0, 0, R * 1.9);
+  const tint = kind === "mid" ? "255,205,140" : "255,190,200";
+  q.addColorStop(0, "rgba(255,244,214,1)"); q.addColorStop(.28, `rgba(${tint},.85)`); q.addColorStop(1, `rgba(${tint},0)`);
+  g.fillStyle = q; g.fillRect(-m, -m, m * 2, m * 2); return c;
+}
+/* The name, drawn as points of light to sit inside a flower's centre. */
+function nameSprite(R) {
+  const c = surface(R * 4, R * 4), g = c.getContext("2d", { willReadFrequently: true }), m = c.width / 2;
+  const arabic = /[\u0600-\u06ff]/.test(GIFT.name);    // Arabic letters should not be slanted
+  const font = px => arabic ? `700 ${px}px "Noto Naskh Arabic", "Noto Naskh Arabic UI", "Geeza Pro", "Segoe UI", Tahoma, sans-serif`
+                            : `italic 700 ${px}px Georgia, "Times New Roman", "DejaVu Serif", serif`;
+  g.font = font(100);
+  const size = Math.min(R * 1.05, R * 1.55 / g.measureText(GIFT.name).width * 100);
+  g.font = font(size); g.textAlign = "center"; g.textBaseline = "alphabetic"; g.fillStyle = "#fff";
+  const b = g.measureText(GIFT.name), y = m + (b.actualBoundingBoxAscent - b.actualBoundingBoxDescent) / 2;
+  g.fillText(GIFT.name, m, y);
+  if (size > 44) {                                 // large enough to show separate dots
+    const data = g.getImageData(0, 0, c.width, c.height).data, gap = size / 21;
+    g.clearRect(0, 0, c.width, c.height);
+    g.fillStyle = "rgba(255,120,170,.6)"; g.fillText(GIFT.name, m, y);
+    g.fillStyle = "#fffaf0";
+    for (let j = 0, v = gap; v < c.height; v += gap * .87, j++) for (let u = (j % 2) * gap / 2; u < c.width; u += gap)
+      if (data[((v | 0) * c.width + (u | 0)) * 4 + 3] > 110) { g.beginPath(); g.arc(u, v, gap * .4, 0, TAU); g.fill(); }
+  }
+  return glow(c, .9, 4);
+}
+function nameDisc(R) {                             // dark centre with a ring of stamens
+  const c = surface(R * 4, R * 4), g = c.getContext("2d"); g.translate(c.width / 2, c.height / 2);
+  g.fillStyle = "rgba(48,20,36,.95)"; g.beginPath(); g.arc(0, 0, R, 0, TAU); g.fill();
+  for (let ring = 0; ring < 3; ring++) for (let i = 0; i < 44; i++) {
+    const a = (i + ring / 2) / 44 * TAU, d = R * (.96 + ring * .1);
+    g.fillStyle = ["#f4e3ae", "#ffc4d6", "rgba(255,150,195,.7)"][ring]; g.beginPath(); g.arc(d * Math.cos(a), d * Math.sin(a), R * .03, 0, TAU); g.fill();
+  }
+  return glow(c, .5, 4);
+}
+function moonSprite(R) {
+  const n = 256, c = surface(n, n), g = c.getContext("2d"), im = g.createImageData(n, n), r = randomizer(9);
+  const grid = Array.from({ length: 4096 }, r);
+  const noise = (x, y) => { const i = Math.floor(x), j = Math.floor(y), u = smooth(x - i), v = smooth(y - j), G = (a, b) => grid[((b & 63) << 6) | (a & 63)];
+    return lerp(lerp(G(i, j), G(i + 1, j), u), lerp(G(i, j + 1), G(i + 1, j + 1), u), v); };
+  for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
+    const a = (x - n / 2) / (n / 2 - 2), b = (y - n / 2) / (n / 2 - 2), d = Math.hypot(a, b), p = (y * n + x) * 4;
+    if (d > 1.02) continue;
+    const z = Math.sqrt(Math.max(0, 1 - d * d)), s = 1 / (1 + z * .5), X = a * s * 5 + 11, Y = b * s * 5 + 7;
+    const wx = X + noise(X * 1.7 + 20, Y * 1.7) * 1.3, wy = Y + noise(X * 1.7, Y * 1.7 + 30) * 1.3;
+    const f = noise(wx, wy) * .6 + noise(wx * 2.1 + 5, wy * 2.1) * .28 + noise(wx * 4.3, wy * 4.3 + 9) * .12;
+    const sea = smooth(clamp((f - .36) / .4)), fine = noise(X * 11, Y * 11) * .07;
+    const lit = (.86 - sea * .36 + fine) * (.72 + .28 * z), dusk = smooth(clamp((a * .85 + b * .5 - .12) / .85));
+    im.data[p]     = lerp(212 * lit, 92, dusk * .85); im.data[p + 1] = lerp(204 * lit, 52, dusk * .85);
+    im.data[p + 2] = lerp(194 * lit, 62, dusk * .85); im.data[p + 3] = 255 * clamp((1.0 - d) * n / 4) * (1 - dusk * .55);
+  }
+  g.putImageData(im, 0, 0); return c;
+}
+function haloSprite() {
+  const c = surface(512, 512), g = c.getContext("2d"), q = g.createRadialGradient(256, 256, 0, 256, 256, 256);
+  [[0,.62],[.2,.52],[.38,.3],[.6,.13],[.8,.04],[1,0]].forEach(([s, a]) => q.addColorStop(s, `rgba(134,84,98,${a})`));
+  g.fillStyle = q; g.fillRect(0, 0, 512, 512); return c;
+}
+
+/* ── layout ── */
+let W, H, dpr, S, art = null, artKey = "";
+const FOOT = GIFT.song || GIFT.music ? 64 : 0;     // room for the music line or song button
+let midY = 0, foot = FOOT, footGoal = FOOT;                  // grows when the player sits under the bouquet
+function fit() {
+  const h = H - foot, words = $("message").offsetHeight + 24;      // the moon always stays below the message
+  S = Math.max(.1, Math.min(W / 440, h / 770, (h - words) / 605));
+  midY = Math.max(h / 2, words + 255 * S);
+  $("message").style.top = Math.max(words - 4, midY + (140 - VIEW[1]) * S) + "px";
+  $("again").style.bottom = foot > FOOT ? foot + 4 + "px" : "";
+}
+function seatPlayer() {                            // beside the bouquet on wide screens, below it on phones
+  const box = $("player"), open = !box.hidden, side = W / 2 - 250 * Math.min(W / 440, (H - FOOT) / 770) - 40, beside = side >= 260;
+  const w = beside ? Math.min(side, 520) : Math.min(W - 24, 480), h = Math.max(200, Math.round(w * 9 / 16));
+  footGoal = open && !beside ? h + 58 : FOOT;
+  if (!open) return;
+  box.querySelector("iframe").style.height = h + "px";
+  Object.assign(box.style, { width: w + "px", left: (beside ? 24 : (W - w) / 2) + "px", top: beside ? (H - h - 46) / 2 + "px" : "auto", bottom: beside ? "auto" : "4px" });
+}
+function layout() {
+  W = innerWidth; H = innerHeight; dpr = Math.min(devicePixelRatio || 1, 2);
+  canvas.width = Math.round(W * dpr); canvas.height = Math.round(H * dpr);
+  seatPlayer(); fit();
+  const reach = Math.min(W, H) * .42;               // tappable area around the closed bud
+  Object.assign($("bud").style, { top: H * .46 - reach * .12 + "px", width: reach * 1.1 + "px", height: reach * 1.5 + "px" });
+  const key = S.toFixed(3) + "/" + dpr + "/" + Math.min(W, H);
+  if (key === artKey) return;
+  artKey = key;
+  const px = S * dpr, macro = Math.min(Math.min(W, H) * .42 * dpr, 640);
+  art = { outer: petalSprite("outer", macro), inner: petalSprite("inner", macro * .64), macro: coreSprite("macro", macro * .14),
+    moon: art ? art.moon : moonSprite(), halo: art ? art.halo : haloSprite(), core: {} };
+  if (GIFT.name) art.name = [macro * .25, HERO_R * NAMED * px].map(R => ({ disc: nameDisc(R), text: nameSprite(R) }));
+  for (const [k, r] of [["big", 56], ["mid", 37], ["small", 23]]) {
+    art[k] = petalSprite(k, r * px, k === "small" ? .8 : 1); art.core[k] = coreSprite(k, r * px * (k === "big" ? .17 : .22));
+  }
+}
+
+/* ── drawing ── */
+let view;                                          // [originX, originY, scale] in device pixels
+const place = () => ctx.setTransform(view[2], 0, 0, view[2], view[0], view[1]);
+function stroke(p, a, b, n) {                      // part of a bezier
+  ctx.beginPath(); for (let i = 0; i <= n; i++) ctx.lineTo(...bez(p, lerp(a, b, i / n))); ctx.stroke();
+}
+function petals(sprite, R, open, turn, stagger = .35) {
+  for (let i = 0; i < 5; i++) {
+    const o = clamp((open - i / 5 * stagger) / (1 - stagger)); if (!o) continue;
+    const len = R * outBack(o), wide = len * lerp(.35, 1, outCubic(o));
+    ctx.save(); ctx.rotate(turn + i * TAU / 5); ctx.globalAlpha *= clamp(o * 3);
+    ctx.drawImage(sprite.img, -sprite.ox * len, -sprite.oy * wide, sprite.w * len, sprite.h * wide); ctx.restore();
+  }
+}
+/* Close-up petals: folded upright into a bud at 0, spread into a full ring at 1. */
+function unfold(sprite, R, open, turn, folded) {
+  const e = smooth(open), up = -Math.PI / 2;
+  for (const k of [-2, 2, -1, 1, 0]) {             // the front petal goes on last
+    const len = R * lerp(folded, 1, outCubic(open)) * lerp(1 - Math.abs(k) * .07, 1, e), wide = len * lerp(.62, 1, e);
+    ctx.save(); ctx.rotate(lerp(up + k * .13, turn + k * TAU / 5, e));
+    ctx.drawImage(sprite.img, -sprite.ox * len, -sprite.oy * wide, sprite.w * len, sprite.h * wide); ctx.restore();
+  }
+}
+function drawSepals(R, alpha) {                    // little cup and stem that hold the bud
+  if (alpha <= 0) return;
+  ctx.save(); ctx.globalAlpha *= alpha; ctx.lineCap = "round";
+  const stem = ctx.createLinearGradient(0, 0, 0, R * .85);
+  stem.addColorStop(0, "rgba(236,130,152,.9)"); stem.addColorStop(1, "rgba(236,130,152,0)");
+  ctx.strokeStyle = stem; ctx.lineWidth = R * .03;
+  ctx.beginPath(); ctx.moveTo(0, 0); ctx.quadraticCurveTo(R * .02, R * .45, R * .1, R * .85); ctx.stroke();
+  for (const a of [-.62, .62, 0]) {
+    ctx.save(); ctx.rotate(a); ctx.beginPath(); ctx.moveTo(0, R * .05);
+    ctx.quadraticCurveTo(-R * .1, -R * .06, 0, -R * .25); ctx.quadraticCurveTo(R * .1, -R * .06, 0, R * .05);
+    ctx.fillStyle = "rgba(122,36,66,.95)"; ctx.fill(); ctx.strokeStyle = "rgba(255,190,206,.85)"; ctx.lineWidth = R * .008; ctx.stroke(); ctx.restore();
+  }
+  ctx.restore();
+}
+function drawFlower(f, t, alpha = 1) {
+  const open = span(t, f.born, f.born + 1.3); if (!open || !alpha) return;
+  ctx.save(); ctx.translate(f.x, f.y); ctx.rotate(Math.sin(t * .9 + f.phase) * .035);
+  ctx.rotate(f.tilt); ctx.scale(1, f.squash); ctx.rotate(-f.tilt);
+  ctx.globalAlpha = alpha; petals(art[f.kind], f.r, open, f.turn);
+  if (f === hero && GIFT.name) {
+    const n = f.r * nameSize * 2; ctx.drawImage(art.name[1].disc, -n, -n, n * 2, n * 2); ctx.drawImage(art.name[1].text, -n, -n, n * 2, n * 2);
+    ctx.restore(); return;
+  }
+  const c = f.r * (f.kind === "big" ? .17 : .22) * 2 * outBack(open);
+  ctx.globalAlpha = alpha * clamp(open * 2); ctx.drawImage(art.core[f.kind], -c, -c, c * 2, c * 2); ctx.restore();
+}
+function drawWrap(t) {
+  const g = span(t, 3.7, 5.2); if (!g) return;
+  ctx.lineWidth = .6;
+  wrap.forEach((p, i) => { ctx.strokeStyle = `rgba(234,215,222,${i % 8 ? .13 : .42})`; stroke(p, 0, smooth(g), 22); });
+  for (const [u, a] of [[.22, .5], [.55, .2], [.78, .26], [.97, .34]]) {
+    if (g < u) continue;
+    ctx.strokeStyle = `rgba(240,222,228,${a})`; ctx.beginPath();
+    for (let i = 0; i <= 8; i++) { const [x, y] = bez(wrap[i], u); ctx.lineTo(x, y + (i % 2 ? 5 : 0) * u); } ctx.stroke();
+  }
+}
+function drawStems(t) {
+  ctx.lineCap = "round"; ctx.globalCompositeOperation = "lighter";
+  for (const s of stems) {
+    const g = smooth(span(t, s.from, s.from + 1.7)); if (!g) continue;
+    ctx.lineWidth = s.w * 3; ctx.strokeStyle = "rgba(190,60,90,.07)"; stroke(s.up, 0, g, 20);
+    ctx.lineWidth = s.w;     ctx.strokeStyle = "rgba(214,108,130,.36)"; stroke(s.up, 0, g, 20);
+    ctx.lineWidth = s.w * 1.5; ctx.strokeStyle = "rgba(206,92,116,.2)"; stroke(s.down, 0, g, 14);
+  }
+  const g = smooth(span(t, 2.7, 4.2));
+  if (g) { ctx.lineWidth = .6; ctx.strokeStyle = "rgba(214,120,140,.3)"; for (const p of threads) stroke(p, 0, g, 12); }
+  ctx.globalCompositeOperation = "source-over";
+}
+function band(edgeA, edgeB, g, n) {                // ribbon: two edges with satin threads between
+  const A = [], B = []; for (let i = 0; i <= n; i++) { A.push(edgeA(i / n * g)); B.push(edgeB(i / n * g)); }
+  ctx.beginPath(); A.forEach(p => ctx.lineTo(...p)); B.slice().reverse().forEach(p => ctx.lineTo(...p)); ctx.closePath();
+  ctx.fillStyle = "rgba(112,26,56,.7)"; ctx.fill();
+  ctx.lineWidth = .55; ctx.strokeStyle = "rgba(226,98,130,.36)"; ctx.beginPath();
+  for (let i = 0; i <= n; i++) { ctx.moveTo(...A[i]); ctx.lineTo(...B[i]); } ctx.stroke();
+  for (const [w, c] of [[4, "rgba(255,95,140,.16)"], [1.1, "rgba(246,186,190,.85)"]]) {
+    ctx.lineWidth = w; ctx.strokeStyle = c;
+    for (const E of [A, B]) { ctx.beginPath(); E.forEach(p => ctx.lineTo(...p)); ctx.stroke(); }
+  }
+}
+function drawRibbon(t) {
+  const g = smooth(span(t, 4.0, 5.3)); if (!g) return;
+  ctx.save(); ctx.globalAlpha = clamp((g - .03) * 5);
+  const [x, y] = KNOT, sway = Math.sin(t * 1.1) * 2;
+  const tail = (a, b, c, d) => u => bez([x + a, y + 4, x + a * 2.2, y + 45, b + sway * .4, c - 55, b + sway, c + d], u);
+  band(tail(-11, 368, 755, 0), tail(-3, 386, 755, -4), g, 40);
+  band(tail(4, 468, 730, 0), tail(12, 488, 722, 0), g, 40);
+  for (const [a, h, b, k, w] of [[381, 676, 444, 660, .8], [382, 731, 468, 710, 1.3]]) {  // hem of the wrap
+    ctx.lineWidth = w; ctx.strokeStyle = `rgba(250,232,236,${.75 * g})`; ctx.beginPath(); ctx.moveTo(a, h); ctx.quadraticCurveTo(lerp(a, b, .55), h + 8, b, k); ctx.stroke();
+  }
+  for (const [p, q] of [[[-158, -72], [-96, 104]], [[84, -132], [160, 42]]]) {
+    const loop = [x, y, x + p[0], y + p[1], x + q[0], y + q[1], x, y], tip = bez(loop, .5);
+    const inner = u => { const [a, b] = bez(loop, u); return [tip[0] + (a - tip[0]) * .66, tip[1] + (b - tip[1]) * .46]; };
+    band(u => bez(loop, u), inner, g, 60);
+  }
+  ctx.save(); ctx.translate(x, y); ctx.rotate(-.12); ctx.scale(g, g);
+  ctx.fillStyle = "#d9527c"; ctx.strokeStyle = "rgba(255,205,215,.95)"; ctx.lineWidth = 1.1;
+  ctx.beginPath(); ctx.moveTo(-11, -10); ctx.quadraticCurveTo(0, -12, 11, -10); ctx.quadraticCurveTo(13, 0, 11, 10);
+  ctx.quadraticCurveTo(0, 12, -11, 10); ctx.quadraticCurveTo(-13, 0, -11, -10); ctx.fill(); ctx.stroke();
+  ctx.lineWidth = .5; ctx.strokeStyle = "rgba(255,190,205,.5)"; ctx.beginPath();
+  for (let i = -8; i <= 8; i += 4) { ctx.moveTo(i, -10); ctx.lineTo(i * .8, 10); } ctx.stroke(); ctx.restore();
+  ctx.restore();
+}
+function loosePetal(x, y, size, angle, flip, alpha) {
+  const p = art.big; ctx.save(); ctx.translate(x, y); ctx.rotate(angle); ctx.scale(1, .3 + .7 * Math.abs(flip)); ctx.globalAlpha = alpha;
+  ctx.drawImage(p.img, -p.ox * size - size / 2, -p.oy * size, p.w * size, p.h * size); ctx.restore();
+}
+
+/* Whole-picture bloom: a small blurred copy added back on top. */
+const steps = [2, 4, 8].map(() => surface(1, 1));
+function bloom(cw, ch) {
+  let from = canvas;
+  steps.forEach((c, i) => {
+    const w = Math.ceil(cw / (2 << i)), h = Math.ceil(ch / (2 << i)); if (c.width !== w || c.height !== h) { c.width = w; c.height = h; }
+    const g = c.getContext("2d"); g.globalCompositeOperation = "copy"; g.drawImage(from, 0, 0, w, h); from = c;
+  });
+  ctx.globalCompositeOperation = "screen";       // keeps the pinks from clipping to white
+  ctx.globalAlpha = .16; ctx.drawImage(steps[1], 0, 0, cw, ch);
+  ctx.globalAlpha = .3; ctx.drawImage(steps[2], 0, 0, cw, ch);
+}
+
+let burst = [], nameSize = NAMED;
+function frame(clock, now, dt) {
+  const t = clock < 2.1 ? clock : Math.max(2.1, clock - HOLD);   // the close-up waits while the name lights up
+  const cw = canvas.width, ch = canvas.height, px = S * dpr;
+  ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = 1; ctx.globalCompositeOperation = "source-over";
+  ctx.fillStyle = "#000"; ctx.fillRect(0, 0, cw, ch);
+  const e = smooth(span(t, 2.2, 4.3)), macroR = Math.min(W, H) * .42 * dpr;
+  const zoom = Math.exp(lerp(Math.log(macroR / (HERO_R * px)), 0, e));
+  const at = (p, k = 1) => [cw / 2 + (p[0] - VIEW[0]) * px * k, midY * dpr + (p[1] - VIEW[1]) * px * k];
+  const home = at(HERO), hx = lerp(cw / 2, home[0], e), hy = lerp(ch * .46, home[1], e);
+
+  nameSize = lerp(.25, NAMED, e);
+
+  /* night sky */
+  const night = Math.max(.3 * span(t, -1, 0), smooth(span(t, 2.4, 4.6)));
+  const far = 1 + (Math.min(zoom, 4) - 1) * .25, mx = hx + (202 - HERO[0]) * px * far, my = hy + (228 - HERO[1]) * px * far, mr = 75 * px * far;
+  const moon = smooth(span(t, 2.6, 4.4));
+  ctx.globalAlpha = moon; ctx.drawImage(art.halo, mx - mr * 4.6, my - mr * 4.6, mr * 9.2, mr * 9.2);
+  ctx.fillStyle = "#ffe9ee";
+  for (const s of stars) { ctx.globalAlpha = night * s.a * (.65 + .35 * Math.sin(now * 1.3 + s.p)); const d = s.s * dpr; ctx.fillRect(s.x * cw, s.y * ch, d, d); }
+  ctx.globalAlpha = moon; ctx.drawImage(art.moon, mx - mr, my - mr, mr * 2, mr * 2); ctx.globalAlpha = 1;
+
+  /* bouquet, swaying around the knot */
+  view = [hx - HERO[0] * px * zoom, hy - HERO[1] * px * zoom, px * zoom]; place();
+  ctx.translate(...KNOT); ctx.rotate(Math.sin(t * .7) * .012 * smooth(span(t, 4, 6))); ctx.translate(-KNOT[0], -KNOT[1]);
+  drawWrap(t); drawStems(t);
+  const swap = smooth(span(t, 3.1, 4.1));
+  for (const f of flowers) if (f !== hero) drawFlower(f, t);
+  drawFlower(hero, t, swap);
+  if (swap < 1) {                                  // the close-up blossom
+    ctx.save(); ctx.translate(...HERO); ctx.rotate(Math.sin(clock * .8) * .03 * span(t, 0, 1)); ctx.globalAlpha = 1 - swap;
+    const shut = 1 - smooth(span(t, 0, .8)), pulse = 1 + Math.sin(now * 1.8) * .018 * shut; ctx.scale(pulse, pulse);
+    unfold(art.outer, HERO_R, span(t, 0, 1.8), hero.turn, .62); unfold(art.inner, HERO_R * .64, span(t, .15, 1.9), hero.turn + .63, .8);
+    drawSepals(HERO_R, shut);
+    const grown = outCubic(span(t, .5, 1.5)), c = HERO_R * (GIFT.name ? nameSize * 2 : .28) * grown;
+    ctx.drawImage(GIFT.name ? art.name[0].disc : art.macro, -c, -c, c * 2, c * 2);
+    if (GIFT.name) { ctx.globalAlpha *= smooth(span(clock, 1.5, 2.4)); ctx.drawImage(art.name[0].text, -c, -c, c * 2, c * 2); }
+    ctx.restore();
+  }
+  drawRibbon(t);
+
+  /* drifting petals */
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  const seen = smooth(span(t, 4.2, 6)), run = t * .035;
+  if (seen) for (const p of drift) {
+    const x = ((p.x + run * p.v) % 1.2 - .1) * cw, y = ((p.y + run * p.v * .8 + Math.sin(t * .6 + p.p) * .015) % 1.2 - .1) * ch;
+    loosePetal(x, y, p.s * 1.6 * px, p.p + t * p.spin * .5, Math.cos(t * p.spin + p.p), p.a * seen);
+  }
+  burst = burst.filter(b => (b.life -= dt) > 0);
+  for (const b of burst) {
+    b.vx *= 1 - 1.2 * dt; b.vy += 46 * dt; b.x += b.vx * dt; b.y += b.vy * dt;
+    loosePetal(b.x * dpr, b.y * dpr, b.s * px, b.a + b.life * b.r, Math.cos(b.life * 3 + b.a), clamp(b.life));
+  }
+  bloom(cw, ch);
+}
+
+/* ── message ── */
+/* Arabic letters join, so it appears word by word; other languages letter by letter. */
+const letters = /[\u0600-\u06ff]/.test(GIFT.message) ? GIFT.message.match(/\s*\S+/g) : window.Intl && Intl.Segmenter ? [...new Intl.Segmenter().segment(GIFT.message)].map(s => s.segment) : [...GIFT.message];
+const shown = document.createElement("span"), rest = document.createElement("span"); rest.className = "rest";
+$("message").append(shown, rest);
+let typed = -1; rest.textContent = GIFT.message;
+function type(t) {
+  const n = Math.round(letters.length * span(t, 8, 8 + clamp(GIFT.message.length * .08, 1.5, 9)));
+  if (n === typed) return; typed = n;
+  shown.textContent = letters.slice(0, n).join(""); rest.textContent = letters.slice(n).join("");
+  $("message").style.visibility = n ? "visible" : "hidden";
+}
+
+const TOLD = 8 + clamp(GIFT.message.length * .08, 1.5, 9) + HOLD;      // moment the message is complete
+
+/* ── the song: YouTube is only contacted after she taps the button ── */
+const songButton = $("song"), box = $("player"), watch = "https://www.youtube.com/watch?v=" + GIFT.song;
+box.querySelector("a").href = watch;
+songButton.addEventListener("click", () => {
+  if (location.protocol === "file:") { open(watch, "_blank", "noopener"); return; }   // YouTube refuses to embed in local files
+  const f = document.createElement("iframe");
+  f.title = "Manwa Laage"; f.allow = "autoplay; encrypted-media; picture-in-picture; fullscreen"; f.allowFullscreen = true;
+  f.referrerPolicy = "strict-origin-when-cross-origin";
+  f.src = `https://www.youtube.com/embed/${GIFT.song}?autoplay=1&playsinline=1&rel=0`;
+  box.prepend(f); box.hidden = false; songButton.classList.remove("on"); seatPlayer();
+});
+$("close").addEventListener("click", () => { box.querySelector("iframe")?.remove(); box.hidden = true; seatPlayer(); });
+
+/* ── start, replay, clock ── */
+const gate = $("open"), bud = $("bud"), again = $("again");
+if (GIFT.name) { gate.querySelector(".name").textContent = "إلى " + GIFT.name; document.title = "إلى " + GIFT.name; } else gate.querySelector(".name").remove();
+
+/* Music: starts with her tap, fades in, and the bouquet stays until it has finished. */
+let song = GIFT.music ? new Audio(GIFT.music) : null;
+const tune = $("tune"), mute = $("mute");
+function playSong() {
+  if (!song) return;
+  const s = song; s.currentTime = 0; s.volume = 0;
+  s.play().then(() => tune.classList.add("on")).catch(() => { if (s.error) noSong(); });
+}
+function noSong() { song = null; tune.classList.remove("on"); }          // file missing: offer the video button instead
+if (song) {
+  song.preload = "auto";
+  song.addEventListener("error", noSong);
+  song.addEventListener("ended", () => tune.classList.remove("on"));
+  document.addEventListener("visibilitychange", () => {                  // quiet while she is in another app
+    if (!song || !playing || song.ended) return;
+    if (document.hidden) song.pause(); else song.play().catch(() => {});
+  });
+}
+mute.addEventListener("click", () => { song.muted = !song.muted; mute.textContent = song.muted ? "تشغيل" : "كتم"; });
+
+let t = 0, playing = false, last = 0;
+const start = () => { t = calm ? END + 9 : 0; playing = true; burst = []; again.classList.remove("on"); songButton.classList.remove("on"); };
+bud.addEventListener("click", () => { if (playing) return; gate.classList.add("gone"); bud.disabled = true; start(); playSong(); });
+again.addEventListener("click", () => { start(); playSong(); });
+canvas.addEventListener("pointerdown", e => {      // touch the bouquet to shake petals loose
+  if (!playing || t < 5 || calm) return;
+  for (let i = 0; i < 12 && burst.length < 90; i++) { const a = Math.random() * TAU, v = 30 + Math.random() * 120;
+    burst.push({ x: e.clientX, y: e.clientY, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 40, s: 9 + Math.random() * 9, a, r: Math.random() * 3 - 1.5, life: 2 + Math.random() * 1.5 }); }
+});
+function tick(ms) {
+  const dt = Math.min((ms - last) / 1000, .1); last = ms;
+  if (playing && !calm) t += dt;
+  if (playing && song && !song.paused && song.currentTime - t > .4) t = song.currentTime;   // never fall behind the music
+  frame(playing ? t : 0, calm ? 0 : ms / 1000, dt); type(playing ? t - HOLD : 0);
+  if (song && playing) {
+    if (song.volume < 1) song.volume = Math.min(1, song.volume + dt / 2.5);
+    if (song.duration) tune.querySelector("i").style.width = song.currentTime / song.duration * 100 + "%";
+  }
+  if (playing && t > Math.max(END + HOLD, TOLD) + .6) {
+    again.classList.toggle("on", !song || song.ended); songButton.classList.toggle("on", !song && !!GIFT.song && box.hidden);
+  }
+  if (Math.abs(footGoal - foot) > .5) { foot = calm ? footGoal : lerp(foot, footGoal, 1 - Math.exp(-6 * dt)); fit(); }
+  requestAnimationFrame(tick);
+}
+addEventListener("resize", layout); layout();
+const peek = /^#at=([\d.]+)$/.exec(location.hash);  // index.html#at=12 jumps to second 12
+if (peek) { gate.style.transition = "none"; gate.classList.add("gone"); bud.disabled = true; start(); t = +peek[1]; }
+requestAnimationFrame(ms => { last = ms; tick(ms); });
+</script>
+</body>
+</html>

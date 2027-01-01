@@ -8,10 +8,33 @@
 <script>
 /* ───────────── EDIT THIS PART ───────────── */
 const GIFT = {
-  name: "آية",                               // glows inside the main flower, and on the first screen
-  message: "أميرتي،\nأعرف أنكِ مريضة،\nوأتمنى أن يحسّن هذا مزاجكِ.",   // use \n for a new line; any language works
-  music: "fllower.m4a",                      // put this file next to index.html: it starts when the flower opens
-  song: ""                                   // optional: a YouTube video id, shown as a button if there is no music file
+  name: "آية",                                       // hidden once among the words
+  clue: "اسمكِ مخبّأ في قلبي...\nهل تجدينه؟",          // shown while she searches
+  message: "وجدتِ نفسكِ في قلبي",                     // shown when she finds it; use \n for a new line
+  core: "أنتِ هنا... في أعماق قلبي",                  // shown when she zooms all the way in and taps the little heart
+  music: "heart.m4a",                                // the song, placed next to this file
+  touch: 1,                                          // loudness of the notes when she taps words: 0 is silent, 1 is normal
+  words: [                                           // word, how often it appears, what it says when she taps it
+    ["أحبكِ", 5, "أحبكِ... بالعربية"], ["أميرتي", 2, "نعم، أنتِ أميرتي"],
+    ["मैं तुमसे प्यार करता हूँ", 3, "هذه «أحبكِ» بالهندية"], ["مجھے تم سے پیار ہے", 1, "هذه «أحبكِ» بالأردية"],
+    ["I love you", 3, "هذه «أحبكِ» بالإنجليزية"], ["Je t'aime", 2, "هذه «أحبكِ» بالفرنسية"], ["Te amo", 2, "هذه «أحبكِ» بالإسبانية"],
+    ["Ti amo", 2, "هذه «أحبكِ» بالإيطالية"], ["Eu te amo", 1, "هذه «أحبكِ» بالبرتغالية"], ["Ich liebe dich", 1, "هذه «أحبكِ» بالألمانية"],
+    ["Seni seviyorum", 2, "هذه «أحبكِ» بالتركية"], ["Я тебя люблю", 1, "هذه «أحبكِ» بالروسية"], ["愛してる", 2, "هذه «أحبكِ» باليابانية"],
+    ["我爱你", 2, "هذه «أحبكِ» بالصينية"], ["사랑해요", 2, "هذه «أحبكِ» بالكورية"], ["Anh yêu em", 1, "هذه «أحبكِ» بالفيتنامية"],
+    ["Aku cinta kamu", 1, "هذه «أحبكِ» بالإندونيسية"], ["Mahal kita", 1, "هذه «أحبكِ» بالفلبينية"], ["Kocham cię", 1, "هذه «أحبكِ» بالبولندية"],
+    ["আমি তোমায় ভালোবাসি", 1, "هذه «أحبكِ» بالبنغالية"], ["ผมรักคุณ", 1, "هذه «أحبكِ» بالتايلاندية"]
+  ],
+  sweet: [                                           // what the words become around her name at the end, and what each says when she taps it
+    ["ملكتي", "أنتِ ملكتي"], ["أميرتي", "أنتِ أميرتي"], ["حبيبتي", "أنتِ حبيبتي"], ["حياتي", "أنتِ حياتي"], ["روحي", "أنتِ روحي"], ["عمري", "أنتِ عمري"], ["قمري", "أنتِ قمري"], ["نور عيني", "أنتِ نور عيني"],
+    ["मेरी रानी", "«ملكتي» بالهندية"], ["मेरी राजकुमारी", "«أميرتي» بالهندية"], ["मेरी जान", "«روحي» بالهندية"], ["मेरा प्यार", "«حبي» بالهندية"], ["میری ملکہ", "«ملكتي» بالأردية"], ["میری جان", "«روحي» بالأردية"],
+    ["My queen", "«ملكتي» بالإنجليزية"], ["My princess", "«أميرتي» بالإنجليزية"], ["My love", "«حبي» بالإنجليزية"],
+    ["Ma reine", "«ملكتي» بالفرنسية"], ["Ma princesse", "«أميرتي» بالفرنسية"], ["Mon amour", "«حبي» بالفرنسية"],
+    ["Mi reina", "«ملكتي» بالإسبانية"], ["Mi princesa", "«أميرتي» بالإسبانية"], ["Mi vida", "«حياتي» بالإسبانية"],
+    ["Mia regina", "«ملكتي» بالإيطالية"], ["Amore mio", "«حبي» بالإيطالية"], ["Minha rainha", "«ملكتي» بالبرتغالية"],
+    ["Meine Königin", "«ملكتي» بالألمانية"], ["Mein Schatz", "«كنزي» بالألمانية"], ["Kraliçem", "«ملكتي» بالتركية"], ["Prensesim", "«أميرتي» بالتركية"], ["Aşkım", "«حبي» بالتركية"],
+    ["Моя королева", "«ملكتي» بالروسية"], ["Любимая", "«حبيبتي» بالروسية"], ["私の女王", "«ملكتي» باليابانية"], ["お姫様", "«أميرة» باليابانية"],
+    ["我的女王", "«ملكتي» بالصينية"], ["亲爱的", "«حبيبتي» بالصينية"], ["나의 여왕", "«ملكتي» بالكورية"], ["공주님", "«أميرة» بالكورية"]
+  ]
 };
 /* ────────────────────────────────────────── */
 </script>
@@ -19,543 +42,478 @@ const GIFT = {
   * { box-sizing: border-box; margin: 0; }
   html, body { height: 100%; background: #000; overflow: hidden; }
   body { color: #fbeff2; font-family: "Noto Naskh Arabic", "Noto Naskh Arabic UI", "Geeza Pro", "Segoe UI", Tahoma, "Noto Sans Arabic", sans-serif;
-         -webkit-tap-highlight-color: transparent; }
-  canvas { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: manipulation; }
-  #message { position: fixed; left: 24px; right: 24px; text-align: center; transform: translateY(-100%); pointer-events: none;
-             font-size: clamp(19px, 2.7vh, 28px); font-weight: 400; line-height: 1.7;
-             white-space: pre-line; overflow-wrap: break-word; text-shadow: 0 0 14px rgba(255,170,195,.55); }
+         -webkit-tap-highlight-color: transparent; -webkit-user-select: none; user-select: none; }
+  canvas { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; cursor: grab; }
+  canvas:active { cursor: grabbing; }
+  #message { position: fixed; left: 24px; right: 24px; text-align: center; pointer-events: none; font-size: clamp(21px, 3vh, 30px); line-height: 1.7;
+             white-space: pre-line; overflow-wrap: break-word; text-shadow: 0 0 16px rgba(255,140,175,.6); }
+  #say { position: fixed; left: 50%; width: max-content; max-width: calc(100vw - 48px); padding: 2px 16px; border-radius: 20px; background: rgba(8,1,5,.88); text-align: center; pointer-events: none; font-size: 18px; line-height: 1.6; color: #ffb3c8;
+         opacity: 0; transform: translate(-50%, 6px); transition: opacity .35s, transform .35s; }
+  #say.on { opacity: 1; transform: translateX(-50%); }
   #message .rest { color: transparent; text-shadow: none; }
   button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; }
-  #open { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 10px;
-          padding: 0 24px max(14vh, 60px); text-align: center; pointer-events: none; transition: opacity .6s; }
-  #bud { position: absolute; left: 50%; transform: translate(-50%, -50%); border-radius: 50%; pointer-events: auto; }
-  #open.gone #bud { pointer-events: none; }
-  #open .name { font-size: 28px; overflow-wrap: anywhere; }
-  #open .hint { font-size: 18px; color: #d9a9b7; animation: breathe 2.8s ease-in-out infinite; }
+  button:focus-visible { outline: 1px solid #ff9db8; outline-offset: -4px; }
+  #open { position: fixed; inset: 0; text-align: center; pointer-events: none; transition: opacity .6s; }
   #open.gone { opacity: 0; }
-  #again { position: fixed; right: max(12px, env(safe-area-inset-right)); bottom: max(12px, env(safe-area-inset-bottom));
-           min-width: 44px; min-height: 44px; padding: 0 12px; font-size: 16px; color: #b98a98; opacity: 0; visibility: hidden;
-           transition: opacity .8s, visibility .8s; }
+  #start { position: absolute; left: 50%; transform: translate(-50%, -50%); border-radius: 50%; pointer-events: auto; }
+  #open.gone #start { pointer-events: none; }
+  #open div { position: absolute; left: 24px; right: 24px; }
+  #open .name { font-size: 28px; overflow-wrap: anywhere; }
+  #open .hint { margin-top: 8px; font-size: 18px; color: #d9a9b7; animation: breathe 2.8s ease-in-out infinite; }
+  #again { position: fixed; right: max(12px, env(safe-area-inset-right)); bottom: max(12px, env(safe-area-inset-bottom)); min-width: 44px; min-height: 44px;
+           padding: 0 12px; font-size: 16px; color: #b98a98; opacity: 0; visibility: hidden; transition: opacity .8s, visibility .8s; }
   #again.on { opacity: 1; visibility: visible; }
   #again:hover { color: #fbeff2; }
-  #song { position: fixed; left: 50%; bottom: max(12px, env(safe-area-inset-bottom)); transform: translateX(-50%); min-height: 46px; padding: 0 24px;
-          font-size: 19px; border: 1px solid rgba(255,170,195,.65); border-radius: 23px; background: rgba(70,18,42,.75);
-          opacity: 0; visibility: hidden; transition: opacity .8s, visibility .8s, background .2s; }
-  #song.on { opacity: 1; visibility: visible; }
-  #song:hover { background: rgba(120,34,70,.85); }
   #tune { position: fixed; left: 50%; bottom: max(12px, env(safe-area-inset-bottom)); transform: translateX(-50%); width: min(56vw, 320px);
           display: flex; align-items: center; gap: 12px; opacity: 0; visibility: hidden; transition: opacity 1s, visibility 1s; }
   #tune.on { opacity: 1; visibility: visible; }
   #tune button { min-width: 64px; min-height: 44px; font-size: 16px; color: #e3b4c2; }
   #tune div { flex: 1; height: 2px; background: rgba(255,170,195,.22); border-radius: 1px; }
   #tune i { display: block; height: 100%; width: 0; background: #ff9db8; border-radius: 1px; box-shadow: 0 0 8px #ff7fa5; }
-  #player { position: fixed; }
-  #player[hidden] { display: none; }
-  #player iframe { display: block; width: 100%; border: 0; border-radius: 10px; background: #12060c; }
-  #player div { display: flex; justify-content: space-between; align-items: center; height: 46px; font-size: 16px; }
-  #player a, #player button { color: #e3b4c2; min-height: 44px; padding: 0 6px; display: inline-flex; align-items: center; text-decoration: none; }
-  #player a:hover, #player button:hover { color: #fff; }
-  a:focus-visible, button:focus-visible { outline: 1px solid #ff9db8; outline-offset: -6px; }
+  #zoom { position: fixed; left: max(12px, env(safe-area-inset-left)); bottom: max(12px, env(safe-area-inset-bottom)); display: grid; gap: 8px; opacity: 0; visibility: hidden; transition: opacity .8s, visibility .8s; }
+  #zoom.on { opacity: 1; visibility: visible; }
+  #zoom button { width: 44px; height: 44px; border-radius: 50%; border: 1px solid rgba(255,157,184,.38); background: rgba(12,2,7,.85); color: #ffc9d7; font: 300 24px/1 system-ui, sans-serif; touch-action: manipulation; }
+  #zoom button:hover { border-color: #ff9db8; } #zoom button:disabled { opacity: .35; cursor: default; }
   @keyframes breathe { 50% { opacity: .45; } }
   @media (prefers-reduced-motion: reduce) { #open .hint { animation: none; } }
 </style>
 </head>
 <body>
-<canvas id="c" role="img" aria-label="باقة من أزهار الكرز المضيئة تحت ضوء القمر"></canvas>
-<p id="message" dir="auto"></p>
-<div id="open"><button id="bud" aria-label="افتحي الزهرة"></button><p class="name" dir="auto"></p><p class="hint">المسي الزهرة</p></div>
-<button id="again">إعادة</button>
+<canvas id="c" role="img" aria-label="قلب يدور، مكوّن من كلمة أحبكِ بلغات كثيرة"></canvas>
+<p id="message" dir="auto" aria-live="polite"></p>
+<p id="say" dir="auto" aria-live="polite"></p>
+<div id="open"><button id="start" aria-label="المسي القلب"></button><div><p class="name" dir="auto"></p><p class="hint">المسي القلب</p></div></div>
 <div id="tune"><button id="mute">كتم</button><div><i></i></div></div>
-<button id="song">أغنية لكِ</button>
-<section id="player" aria-label="أغنية لكِ" hidden>
-  <div><a target="_blank" rel="noopener">لم تعمل؟ افتحيها في يوتيوب</a><button id="close">إغلاق</button></div>
-</section>
+<div id="zoom"><button id="closer" aria-label="تقريب">+</button><button id="farther" aria-label="إبعاد">−</button></div>
+<button id="again">إعادة</button>
 
 <script>
 "use strict";
 const $ = id => document.getElementById(id);
 const canvas = $("c"), ctx = canvas.getContext("2d");
-const TAU = Math.PI * 2;
-const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
-
-/* ── helpers ── */
+const TAU = Math.PI * 2, calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
 const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
 const lerp = (a, b, t) => a + (b - a) * t;
 const span = (t, a, b) => clamp((t - a) / (b - a));
 const smooth = x => x * x * (3 - 2 * x);
 const outCubic = x => 1 - (1 - x) ** 3;
-const outBack = x => 1 + 2.2 * (x - 1) ** 3 + 1.2 * (x - 1) ** 2;
-function randomizer(seed) {                    // same bouquet on every visit
+function randomizer(seed) {                      // same heart on every visit
   return () => { seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed);
     t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
 }
-const bez = (p, t) => { const u = 1 - t, a = u*u*u, b = 3*u*u*t, c = 3*u*t*t, d = t*t*t;
-  return [a*p[0]+b*p[2]+c*p[4]+d*p[6], a*p[1]+b*p[3]+c*p[5]+d*p[7]]; };
-const surface = (w, h) => { const c = document.createElement("canvas"); c.width = Math.max(1, Math.ceil(w)); c.height = Math.max(1, Math.ceil(h)); return c; };
 
-/* Soft glow without ctx.filter (missing in older Safari): shrink, then enlarge. */
-function glow(src, strength, factor) {
-  const out = surface(src.width, src.height), o = out.getContext("2d");
-  let a = src;
-  for (let f = 1; f < factor; f *= 2) {
-    const b = surface(a.width / 2, a.height / 2); b.getContext("2d").drawImage(a, 0, 0, b.width, b.height); a = b;
-  }
-  while (a.width * 2 < src.width) {
-    const b = surface(a.width * 2, a.height * 2), g = b.getContext("2d"); g.imageSmoothingQuality = "high";
-    g.drawImage(a, 0, 0, b.width, b.height); a = b;
-  }
-  o.globalAlpha = strength; o.drawImage(a, 0, 0, out.width, out.height);
-  o.globalAlpha = 1; o.drawImage(src, 0, 0);
-  return out;
+/* ── the heart: a closed curve, one unit from its centre to its side ── */
+const CURVE = Array.from({ length: 240 }, (_, i) => { const a = i / 240 * TAU;
+  return [Math.sin(a) ** 3, -(13 * Math.cos(a) - 5 * Math.cos(2 * a) - 2 * Math.cos(3 * a) - Math.cos(4 * a) + 2.5) / 16]; });
+const TOP = Math.min(...CURVE.map(p => p[1])), BOTTOM = Math.max(...CURVE.map(p => p[1]));
+function crossings(y) {                          // where a horizontal line enters and leaves the heart
+  const xs = [];
+  CURVE.forEach((a, i) => { const b = CURVE[(i + 1) % CURVE.length];
+    if ((a[1] > y) !== (b[1] > y)) xs.push(a[0] + (y - a[1]) / (b[1] - a[1]) * (b[0] - a[0])); });
+  return xs.sort((a, b) => a - b);
 }
-
-/* ── the scene, in a 716 × 790 space ── */
-const HERO = [343, 369], KNOT = [399, 608], VIEW = [340, 405];
-const BIG = [[299,301],[424,374],[277,417],[380,290]];
-const MID = [[340,318],[384,345],[300,360],[391,408],[323,429],[357,451],[447,430],[229,375],[453,325],[237,309],[422,270],
-             [265,259],[323,253],[381,243],[206,428],[492,358],[280,473],[326,488],[370,488],[410,468]];
-const SMALL = [[316,228],[461,285],[206,335],[175,395],[206,463],[508,325],[511,390]];
-const rnd = randomizer(42);
-const flowers = [];
-const plant = (list, kind, r, from, gap) => list.forEach(([x, y], i) => flowers.push({
-  x, y, kind, r: r * (.93 + rnd() * .16), turn: rnd() * TAU, tilt: rnd() * Math.PI, squash: .84 + rnd() * .16,
-  born: from + i * gap, phase: rnd() * TAU }));
-plant(MID, "mid", 36, 6.0, .16);
-plant(SMALL, "small", 22, 8.7, .15);
-plant(BIG, "big", 55, 4.7, .4);
-const HERO_R = 55;
-const hero = { x: HERO[0], y: HERO[1], kind: "big", r: HERO_R, turn: -1.66, tilt: 0, squash: 1, born: -9, phase: 1 };
-flowers.push(hero);
-const END = 11.5;
-const NAMED = .36, HOLD = GIFT.name ? 1.6 : 0;      // size of the centre holding the name; pause to read it
-
-const stems = flowers.map((f, i) => {
-  const dx = f.x - KNOT[0], dy = f.y - KNOT[1], kx = KNOT[0] + (rnd() - .5) * 11, foot = 414 + dx * -.13 + (rnd() - .5) * 44;
-  return { f, up: [kx, KNOT[1], KNOT[0] + dx * .16, KNOT[1] + dy * .36, f.x - dx * .20, f.y - dy * .34, f.x, f.y],
-    down: [kx, KNOT[1], kx, KNOT[1] + 40, foot, 690, foot + (foot - 405) * .3, 738 + rnd() * 12], from: 2.7 + rnd() * .8, w: .8 + rnd() * .8 };
-});
-const threads = Array.from({ length: 26 }, () => { const s = rnd() * 2 - 1;
-  return [KNOT[0] + s * 8, KNOT[1], KNOT[0] + s * 10, 650, 410 + s * 36, 690, 414 + s * 44, 735 + rnd() * 14]; });
-const wrap = [];                                // sheer paper around the stems
-for (let i = 0; i <= 8; i++) { const s = i / 8;
-  const tx = lerp(146, 546, s), ty = lerp(424, 330, s) + Math.sin(s * Math.PI) * 60;
-  wrap.push([lerp(385, 413, s), 604, lerp(355, 425, s), 548, lerp(210, 505, s), lerp(505, 455, s), tx, ty]); }
-
-const stars = Array.from({ length: 170 }, () => ({ x: rnd(), y: rnd(), s: rnd() ** 3 * 1.3 + .5, a: .15 + rnd() * .55, p: rnd() * TAU }));
-const drift = Array.from({ length: 30 }, () => ({ x: rnd(), y: rnd(), v: .6 + rnd() * .9, s: 6 + rnd() * 6, p: rnd() * TAU, spin: .5 + rnd() * 1.4, a: .4 + rnd() * .6 }));
-
-/* ── sprites ── */
-/* Heart-notched petal in polar form: radius as a function of the angle from its axis. */
-const HALF = .56;
-const petalR = q => Math.pow(Math.max(0, Math.cos(Math.PI / 2 * Math.pow(Math.abs(q), 1.3))), .5)
-                  * (1 - .25 * Math.exp(-Math.pow(Math.abs(q) / .172, 1.85)));
-const LOOKS = {
-  outer: { throat: "235,75,140", mid: "120,80,125", edge: "70,70,80", body: [.95,.42,.22], dot: ["235,240,235","205,185,215"], n: 1500, rim: "255,255,255", dark: .3, glow: .75 },
-  inner: { throat: "255,70,150", mid: "250,165,205", edge: "215,200,225", body: [.95,.72,.42], dot: ["255,250,255","255,205,228"], n: 1500, rim: "255,255,255", dark: .5, glow: .6 },
-  big:   { throat: "226,62,108", mid: "140,62,92", edge: "150,125,138", body: [.8,.42,.24], dot: ["255,255,255","255,240,244","255,200,218"], n: 300, rim: "255,246,249", dark: .3, glow: .9 },
-  mid:   { throat: "240,98,112", mid: "178,62,88", edge: "140,66,86", body: [.8,.42,.2], dot: ["255,225,230","255,170,188"], n: 80, rim: "255,218,226", dark: .3, glow: .9 },
-  small: { throat: "255,140,165", mid: "242,86,122", edge: "232,92,126", body: [.95,.75,.5], dot: ["255,225,232"], n: 14, rim: "255,225,234", dark: .3, glow: .9 },
-};
-function petalSprite(name, L, slim = 1) {
-  const k = LOOKS[name], r = randomizer(name.length * 77 + 5), half = HALF * slim;
-  const pad = Math.max(6, L * .16), w = L * 1.02 + pad * 2, h = L * 1.2 + pad * 2, c = surface(w, h), g = c.getContext("2d");
-  const at = (q, u = 1) => { const R = L * petalR(q) * u; return [R * Math.cos(q * half), R * Math.sin(q * half)]; };
-  const outline = () => { g.beginPath(); for (let i = 0; i <= 90; i++) g.lineTo(...at(i / 45 - 1)); g.closePath(); };
-  g.translate(pad, h / 2);
-  outline(); g.fillStyle = `rgba(8,2,6,${k.dark})`; g.fill();
-  const shade = g.createRadialGradient(0, 0, 0, 0, 0, L);
-  shade.addColorStop(0, `rgba(${k.throat},${k.body[0]})`); shade.addColorStop(.3, `rgba(${k.throat},${k.body[0] * .8})`);
-  shade.addColorStop(.6, `rgba(${k.mid},${k.body[1]})`); shade.addColorStop(1, `rgba(${k.edge},${k.body[2]})`);
-  g.fillStyle = shade; g.fill();
-  g.save(); g.clip();
-  for (const q of [-.62, -.34, -.12, .12, .34, .62]) {          // creases
-    const [x, y] = at(q, .85), l = g.createLinearGradient(0, 0, x, y);
-    l.addColorStop(0, `rgba(120,10,60,.55)`); l.addColorStop(1, "rgba(120,10,60,0)");
-    g.strokeStyle = l; g.lineWidth = L * .022; g.beginPath(); g.moveTo(0, 0); g.lineTo(x, y); g.stroke();
-  }
-  const count = Math.round(k.n * clamp(L / 190, .5, 1)), size = Math.max(.42, L * (k.n > 1000 ? .0038 : .013));
-  for (let i = 0; i < count; i++) {
-    const u = Math.pow(r(), .55), [x, y] = at(r() * 1.9 - .95, .12 + u * .86);
-    g.fillStyle = `rgba(${k.dot[r() * k.dot.length | 0]},${.35 + r() * .65})`;
-    g.beginPath(); g.arc(x, y, size * (.6 + r() * .7), 0, TAU); g.fill();
-  }
-  g.restore();
-  g.lineJoin = "round"; g.beginPath();                          // bright rim, fading toward the centre
-  for (let i = 0; i <= 80; i++) g.lineTo(...at(lerp(-.93, .93, i / 80)));
-  const rim = g.createRadialGradient(0, 0, L * .3, 0, 0, L * .8);
-  rim.addColorStop(0, `rgba(${k.rim},.15)`); rim.addColorStop(1, `rgba(${k.rim},.95)`);
-  g.strokeStyle = rim; g.lineWidth = Math.max(.8, L * (k.n > 1000 ? .007 : .024)); g.stroke();
-  return { img: glow(c, k.glow, clamp(L * .06, 2, 16)), ox: pad / L, oy: h / 2 / L, w: c.width / L, h: c.height / L };
+function edge(x, y) {                            // distance to the outline
+  let best = 9;
+  CURVE.forEach((a, i) => { const b = CURVE[(i + 1) % CURVE.length], dx = b[0] - a[0], dy = b[1] - a[1];
+    const u = clamp(((x - a[0]) * dx + (y - a[1]) * dy) / (dx * dx + dy * dy)); best = Math.min(best, Math.hypot(x - a[0] - u * dx, y - a[1] - u * dy)); });
+  return best;
 }
-function coreSprite(kind, R) {
-  const c = surface(R * 4, R * 4), g = c.getContext("2d"), m = c.width / 2;
-  g.translate(m, m);
-  if (kind === "macro") {
-    g.fillStyle = "rgba(92,82,92,.96)"; g.beginPath(); g.arc(0, 0, R * .94, 0, TAU); g.fill();
-    for (let i = 0; i < 300; i++) { const d = R * 1.45 * Math.sqrt(i / 300), a = i * 2.39996, out = d > R * .94;
-      g.fillStyle = out ? "rgba(255,150,195,.8)" : "rgba(240,238,235,.95)"; g.beginPath(); g.arc(d * Math.cos(a), d * Math.sin(a), R * (out ? .021 : .03), 0, TAU); g.fill(); }
-    return glow(c, .35, 4);
-  }
-  if (kind === "big") {
-    g.fillStyle = "rgba(75,45,50,.85)"; g.beginPath(); g.arc(0, 0, R, 0, TAU); g.fill();
-    for (let i = 0; i < 42; i++) { const d = R * Math.sqrt(i / 42), a = i * 2.39996;
-      g.fillStyle = i % 3 ? "#e9dfa6" : "#b9e0b4"; g.beginPath(); g.arc(d * Math.cos(a), d * Math.sin(a), R * .095, 0, TAU); g.fill(); }
-    return glow(c, .5, 4);
-  }
-  const q = g.createRadialGradient(0, 0, 0, 0, 0, R * 1.9);
-  const tint = kind === "mid" ? "255,205,140" : "255,190,200";
-  q.addColorStop(0, "rgba(255,244,214,1)"); q.addColorStop(.28, `rgba(${tint},.85)`); q.addColorStop(1, `rgba(${tint},0)`);
-  g.fillStyle = q; g.fillRect(-m, -m, m * 2, m * 2); return c;
-}
-/* The name, drawn as points of light to sit inside a flower's centre. */
-function nameSprite(R) {
-  const c = surface(R * 4, R * 4), g = c.getContext("2d", { willReadFrequently: true }), m = c.width / 2;
-  const arabic = /[\u0600-\u06ff]/.test(GIFT.name);    // Arabic letters should not be slanted
-  const font = px => arabic ? `700 ${px}px "Noto Naskh Arabic", "Noto Naskh Arabic UI", "Geeza Pro", "Segoe UI", Tahoma, sans-serif`
-                            : `italic 700 ${px}px Georgia, "Times New Roman", "DejaVu Serif", serif`;
-  g.font = font(100);
-  const size = Math.min(R * 1.05, R * 1.55 / g.measureText(GIFT.name).width * 100);
-  g.font = font(size); g.textAlign = "center"; g.textBaseline = "alphabetic"; g.fillStyle = "#fff";
-  const b = g.measureText(GIFT.name), y = m + (b.actualBoundingBoxAscent - b.actualBoundingBoxDescent) / 2;
-  g.fillText(GIFT.name, m, y);
-  if (size > 44) {                                 // large enough to show separate dots
-    const data = g.getImageData(0, 0, c.width, c.height).data, gap = size / 21;
-    g.clearRect(0, 0, c.width, c.height);
-    g.fillStyle = "rgba(255,120,170,.6)"; g.fillText(GIFT.name, m, y);
-    g.fillStyle = "#fffaf0";
-    for (let j = 0, v = gap; v < c.height; v += gap * .87, j++) for (let u = (j % 2) * gap / 2; u < c.width; u += gap)
-      if (data[((v | 0) * c.width + (u | 0)) * 4 + 3] > 110) { g.beginPath(); g.arc(u, v, gap * .4, 0, TAU); g.fill(); }
-  }
-  return glow(c, .9, 4);
-}
-function nameDisc(R) {                             // dark centre with a ring of stamens
-  const c = surface(R * 4, R * 4), g = c.getContext("2d"); g.translate(c.width / 2, c.height / 2);
-  g.fillStyle = "rgba(48,20,36,.95)"; g.beginPath(); g.arc(0, 0, R, 0, TAU); g.fill();
-  for (let ring = 0; ring < 3; ring++) for (let i = 0; i < 44; i++) {
-    const a = (i + ring / 2) / 44 * TAU, d = R * (.96 + ring * .1);
-    g.fillStyle = ["#f4e3ae", "#ffc4d6", "rgba(255,150,195,.7)"][ring]; g.beginPath(); g.arc(d * Math.cos(a), d * Math.sin(a), R * .03, 0, TAU); g.fill();
-  }
-  return glow(c, .5, 4);
-}
-function moonSprite(R) {
-  const n = 256, c = surface(n, n), g = c.getContext("2d"), im = g.createImageData(n, n), r = randomizer(9);
-  const grid = Array.from({ length: 4096 }, r);
-  const noise = (x, y) => { const i = Math.floor(x), j = Math.floor(y), u = smooth(x - i), v = smooth(y - j), G = (a, b) => grid[((b & 63) << 6) | (a & 63)];
-    return lerp(lerp(G(i, j), G(i + 1, j), u), lerp(G(i, j + 1), G(i + 1, j + 1), u), v); };
-  for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
-    const a = (x - n / 2) / (n / 2 - 2), b = (y - n / 2) / (n / 2 - 2), d = Math.hypot(a, b), p = (y * n + x) * 4;
-    if (d > 1.02) continue;
-    const z = Math.sqrt(Math.max(0, 1 - d * d)), s = 1 / (1 + z * .5), X = a * s * 5 + 11, Y = b * s * 5 + 7;
-    const wx = X + noise(X * 1.7 + 20, Y * 1.7) * 1.3, wy = Y + noise(X * 1.7, Y * 1.7 + 30) * 1.3;
-    const f = noise(wx, wy) * .6 + noise(wx * 2.1 + 5, wy * 2.1) * .28 + noise(wx * 4.3, wy * 4.3 + 9) * .12;
-    const sea = smooth(clamp((f - .36) / .4)), fine = noise(X * 11, Y * 11) * .07;
-    const lit = (.86 - sea * .36 + fine) * (.72 + .28 * z), dusk = smooth(clamp((a * .85 + b * .5 - .12) / .85));
-    im.data[p]     = lerp(212 * lit, 92, dusk * .85); im.data[p + 1] = lerp(204 * lit, 52, dusk * .85);
-    im.data[p + 2] = lerp(194 * lit, 62, dusk * .85); im.data[p + 3] = 255 * clamp((1.0 - d) * n / 4) * (1 - dusk * .55);
-  }
-  g.putImageData(im, 0, 0); return c;
-}
-function haloSprite() {
-  const c = surface(512, 512), g = c.getContext("2d"), q = g.createRadialGradient(256, 256, 0, 256, 256, 256);
-  [[0,.62],[.2,.52],[.38,.3],[.6,.13],[.8,.04],[1,0]].forEach(([s, a]) => q.addColorStop(s, `rgba(134,84,98,${a})`));
-  g.fillStyle = q; g.fillRect(0, 0, 512, 512); return c;
-}
+const puff = (x, y) => .55 * Math.sqrt(clamp(edge(x, y) / .62));   // pillow: fullest in the middle
 
 /* ── layout ── */
-let W, H, dpr, S, art = null, artKey = "";
-const FOOT = GIFT.song || GIFT.music ? 64 : 0;     // room for the music line or song button
-let midY = 0, foot = FOOT, footGoal = FOOT;                  // grows when the player sits under the bouquet
-function fit() {
-  const h = H - foot, words = $("message").offsetHeight + 24;      // the moon always stays below the message
-  S = Math.max(.1, Math.min(W / 440, h / 770, (h - words) / 605));
-  midY = Math.max(h / 2, words + 255 * S);
-  $("message").style.top = Math.max(words - 4, midY + (140 - VIEW[1]) * S) + "px";
-  $("again").style.bottom = foot > FOOT ? foot + 4 + "px" : "";
+const SANS = `system-ui, "Segoe UI", Roboto, "Noto Sans", "Noto Sans Arabic", "Geeza Pro", sans-serif`;
+const SHADES = 10, RAMP = [[0, 26, 8, 15], [.3, 104, 42, 60], [.55, 200, 108, 132], [.78, 246, 190, 204], [1, 255, 252, 253]];
+function colour(s) {
+  const i = Math.max(1, RAMP.findIndex(r => r[0] >= s)), a = RAMP[i - 1], b = RAMP[i], u = (s - a[0]) / (b[0] - a[0]);
+  return [1, 2, 3].map(k => Math.round(lerp(a[k], b[k], u)));
 }
-function seatPlayer() {                            // beside the bouquet on wide screens, below it on phones
-  const box = $("player"), open = !box.hidden, side = W / 2 - 250 * Math.min(W / 440, (H - FOOT) / 770) - 40, beside = side >= 260;
-  const w = beside ? Math.min(side, 520) : Math.min(W - 24, 480), h = Math.max(200, Math.round(w * 9 / 16));
-  footGoal = open && !beside ? h + 58 : FOOT;
-  if (!open) return;
-  box.querySelector("iframe").style.height = h + "px";
-  Object.assign(box.style, { width: w + "px", left: (beside ? 24 : (W - w) / 2) + "px", top: beside ? (H - h - 46) / 2 + "px" : "auto", bottom: beside ? "auto" : "4px" });
+const surface = (w, h) => { const c = document.createElement("canvas"); c.width = Math.max(1, Math.ceil(w)); c.height = Math.max(1, Math.ceil(h)); return c; };
+const meter = surface(1, 1).getContext("2d");
+const DENSE = 1.3;                               // sprites are drawn larger so near words stay sharp
+
+function sharpen() {
+  wanted.sort((a, b) => b[0] - a[0]); let made = 0;
+  for (const [, kind, i] of wanted) if (!kind.close[i]) { kind.close[i] = paint(kind.word, Math.min(kind.large ? 300 : 110, kind.px * dpr * 7), [.24, .46, .72, .97][i], kind.large).c; if (++made > 1) break; }
+  wanted = [];
+}
+let big = null, hidden = null, nameKinds = [], pickSpot = Math.random();   // the finale name, the hidden one, and its row-filling versions
+let sharp = 2, slow = 0;                         // lowered once if a phone cannot keep up
+let W, H, dpr, R, midX, midY, words = [], hole = null, built = "";
+function paint(text, size, s, big) {             // size in real pixels, s = brightness; the dark edge hides what is behind
+  const font = `${big ? 700 : 600} ${size}px ${big ? `"Noto Naskh Arabic", "Noto Naskh Arabic UI", "Geeza Pro", "Segoe UI", ` : ""}${SANS}`;
+  meter.font = font; const tw = meter.measureText(text).width, w = tw + size * .7, h = size * (big ? 2.1 : 1.75), c = surface(w, h), g = c.getContext("2d");
+  g.font = font; g.textAlign = "center"; g.textBaseline = "middle"; g.lineJoin = "round";
+  g.strokeStyle = "rgba(6,1,4,.8)"; g.lineWidth = size * (big ? .2 : .34); g.strokeText(text, w / 2, h / 2);
+  if (s > .5) { g.shadowColor = `rgba(255,110,155,${(s - .5) * (big ? 1.8 : 1)})`; g.shadowBlur = size * (big ? .3 : .45); }
+  g.fillStyle = `rgb(${colour(s).join()})`; g.fillText(text, w / 2, h / 2);
+  return { c, tw, w, h };
+}
+function sprites(text, px, big) {                // one picture per brightness
+  const k = dpr * DENSE, all = Array.from({ length: big ? 1 : SHADES }, (_, i) => paint(text, px * k, big ? 1 : i / (SHADES - 1), big)), { c, tw, w, h } = all[0];
+  return { shades: all.map(a => a.c), pw: c.width, ph: c.height, w: w / k, h: h / k, text: tw / k, word: text, px, large: big, close: [] };
+}
+let wanted = [];                                 // close-ups still to draw: two per frame, nearest words first, so zooming stays smooth
+function closeUp(kind, light, scale) {                  // large, sharp version of a word, made only when she comes near it
+  const i = light > .84 ? 3 : light > .58 ? 2 : light > .36 ? 1 : 0;
+  if (!kind.close[i]) wanted.push([scale, kind, i]);
+  return kind.close[i] || kind.close.find(Boolean);
+}
+/* Words share a picture (one for the search, one for the finale): phones draw hundreds of pieces from a single image much faster. */
+function pack(kinds) {
+  const wide = Math.max(kinds.reduce((n, k) => n + k.pw * k.ph * k.shades.length, 0) > 7e6 ? 4096 : 2048, ...kinds.map(k => k.pw)); let x = 0, y = 0, tall = 0; const spots = [];
+  for (const k of kinds) k.at = k.shades.map(pic => {
+    if (x + k.pw > wide) { x = 0; y += tall + 2; tall = 0; }
+    const spot = [x, y]; spots.push([pic, x, y]); x += k.pw + 2; tall = Math.max(tall, k.ph); return spot; });
+  const atlas = surface(wide, y + tall); const g = atlas.getContext("2d"); for (const p of spots) g.drawImage(...p);
+  for (const k of kinds) { k.sheet = atlas; k.shades = null; }
+}
+function build() {
+  const rnd = randomizer(7), rows = Math.round(clamp((BOTTOM - TOP) * R / 13, 22, 40)), pitch = (BOTTOM - TOP) / rows, px = pitch * R * .9;
+  const kinds = GIFT.words.map(([text, often, says]) => ({ ...sprites(text, px), often, says })), total = kinds.reduce((n, k) => n + k.often, 0);
+  let last;
+  const pick = () => { for (;;) { let n = rnd() * total; const k = kinds.find(k => (n -= k.often) < 0) || kinds[0]; if (k !== last) return last = k; } };
+  words = [];
+  const add = (x, y, z, kind, size, rim, inner) => {
+    const a = rnd() * TAU, far = 1.5 + rnd() * 1.9;
+    words.push({ x, y, z, kind, size, rim, inner, own: kind, lit: -9, fly: rnd() < .2, wait: rnd(), late: Math.hypot(x, y) * .7 + rnd() * .5, r: Math.hypot(x, z), phi: Math.atan2(z, x),
+      far, turn: (a - Math.atan2(z, x)) * .35 + 1.1, high: (rnd() * 2 - 1) * (H / 2 / R) * .95, sx: null });
+  };
+  hole = big = hidden = null; nameKinds = [];
+  if (GIFT.name) {
+    const kind = sprites(GIFT.name, R * .48, true), fit = Math.min(1, .95 * R / kind.text);
+    hole = { half: kind.text * fit / R / 2 + .05 }; big = { kind, fit };
+    nameKinds = [1, 2, 3, 4].map(n => sprites(Array(n).fill(GIFT.name).join(" "), px));
+  }
+  shell(1, 1); shell(.5, .72);                   // the heart, and a smaller one inside it that appears as she flies in
+  function shell(scale, size) {
+    const n = Math.round(rows * scale / size), step = (BOTTOM - TOP) / n, U = R * scale / size;   // U: words measured against this shell
+    for (const side of [1, -1]) for (let i = 0; i < n; i++) {
+      const y = TOP + (i + .5) * step, xs = crossings(y); const lanes = [];
+      for (let k = 0; k + 1 < xs.length; k += 2) lanes.push([xs[k], xs[k + 1]]);
+      for (const [a, b] of lanes) {
+        const gap = px * .22 / U, room = b - a, row = []; let used = 0;
+        for (let tries = 0; tries < 14; tries++) { const k = pick(), w = k.text / U + gap; if (used + w > room + gap) continue; row.push(k); used += w; }
+        if (!row.length) { const k = kinds.reduce((m, k) => k.text < m.text ? k : m); if (k.text / U > room * 1.9) continue; row.push(k); used = k.text / U + gap; }
+        const spare = (room - used + gap) / (row.length + 1); let x = a + Math.max(0, spare);
+        if (spare < 0) x = (a + b - used + gap) / 2;
+        row.forEach((k, i) => { const w = k.text / U, cx = x + w / 2, rim = (i === 0 && a === xs[0]) || (i === row.length - 1 && b === xs[xs.length - 1]);
+          add(cx * scale, y * scale, side * puff(cx, y) * (rim ? .1 + rnd() * .6 : 1) * scale, k, size, rim, scale < 1);   // rim words close the seam between front and back
+          x += w + gap + Math.max(0, spare); });
+      }
+    }
+  }
+  const sweets = GIFT.name ? GIFT.sweet.map(([text, says]) => ({ ...sprites(text, px), says })) : [];
+  pack([...kinds, ...nameKinds]); if (big) pack([...sweets, big.kind]);
+  for (const w of words) w.named = nameKinds.reduce((m, k) => Math.abs(k.text - w.own.text) < Math.abs(m.text - w.own.text) ? k : m, nameKinds[0]);
+  let recent = [];                                 // a random sweet name for each word, one that fits its place and was not just used
+  for (const w of words) {
+    const room = w.own.text + px * .2, fits = k => k.text <= room && k.text > room * .55, new_ = k => !recent.includes(k);
+    let from = sweets.filter(k => fits(k) && new_(k)); if (!from.length) from = sweets.filter(k => k.text <= room && new_(k));
+    w.sweet = from.length ? from[Math.floor(rnd() * from.length)] : sweets.length ? sweets.reduce((m, k) => k.text < m.text ? k : m) : w.own;
+    recent = [w.sweet, ...recent].slice(0, 7);
+  }
+  hide();
+}
+function hide() {                                  // tuck the name in at the back, somewhere easy to tap
+  if (hidden) hidden.kind = hidden.own; hidden = null;
+  if (!nameKinds.length) return;
+  const room = nameKinds[0].text, spots = words.filter(w => w.z < 0 && !w.rim && !w.inner && Math.abs(w.x) > .12 && Math.abs(w.x) < .6 && w.y > -.5 && w.y < .35 && w.own.text >= room * .9 && w.own.text < room * 2.2);
+  hidden = spots[Math.floor(pickSpot * spots.length)] || words.find(w => w.z < 0); hidden.kind = nameKinds[0];
 }
 function layout() {
-  W = innerWidth; H = innerHeight; dpr = Math.min(devicePixelRatio || 1, 2);
+  W = innerWidth; H = innerHeight; dpr = Math.min(devicePixelRatio || 1, sharp);
   canvas.width = Math.round(W * dpr); canvas.height = Math.round(H * dpr);
-  seatPlayer(); fit();
-  const reach = Math.min(W, H) * .42;               // tappable area around the closed bud
-  Object.assign($("bud").style, { top: H * .46 - reach * .12 + "px", width: reach * 1.1 + "px", height: reach * 1.5 + "px" });
-  const key = S.toFixed(3) + "/" + dpr + "/" + Math.min(W, H);
-  if (key === artKey) return;
-  artKey = key;
-  const px = S * dpr, macro = Math.min(Math.min(W, H) * .42 * dpr, 640);
-  art = { outer: petalSprite("outer", macro), inner: petalSprite("inner", macro * .64), macro: coreSprite("macro", macro * .14),
-    moon: art ? art.moon : moonSprite(), halo: art ? art.halo : haloSprite(), core: {} };
-  if (GIFT.name) art.name = [macro * .25, HERO_R * NAMED * px].map(R => ({ disc: nameDisc(R), text: nameSprite(R) }));
-  for (const [k, r] of [["big", 56], ["mid", 37], ["small", 23]]) {
-    art[k] = petalSprite(k, r * px, k === "small" ? .8 : 1); art.core[k] = coreSprite(k, r * px * (k === "big" ? .17 : .22));
-  }
+  R = Math.min(W * .445, H * .36); midX = W / 2; midY = H * .43;
+  $("message").style.top = Math.min(midY + R * 1.02 + 12, H - 70 - $("message").offsetHeight) + "px";
+  $("say").style.top = Math.min(midY + R * 1.02 + 20 + $("message").offsetHeight, H - 96) + "px";
+  const s = R * .8; Object.assign($("start").style, { top: midY + "px", width: s + "px", height: s + "px" });
+  $("open").querySelector("div").style.top = midY + R * .55 + "px";
+  const key = Math.round(R) + "/" + dpr; if (key !== built) { built = key; build(); }
 }
 
 /* ── drawing ── */
-let view;                                          // [originX, originY, scale] in device pixels
-const place = () => ctx.setTransform(view[2], 0, 0, view[2], view[0], view[1]);
-function stroke(p, a, b, n) {                      // part of a bezier
-  ctx.beginPath(); for (let i = 0; i <= n; i++) ctx.lineTo(...bez(p, lerp(a, b, i / n))); ctx.stroke();
+const rndS = randomizer(3);
+const stars = Array.from({ length: 110 }, () => ({ x: rndS(), y: rndS(), s: rndS() ** 3 * 1.4 + .6, a: .15 + rndS() * .5, p: rndS() * TAU, cross: rndS() > .93 }));
+const glints = Array.from({ length: 7 }, () => ({ p: rndS() * 9, every: 3 + rndS() * 4 }));
+const CAMERA = 4.4, CLOSE = .62, AWAY = 6.4;      // where the camera rests, and how near and far it may go
+let tilt = 0, lean = 0;                          // up-and-down turn and its speed
+let D = CAMERA, goal = CAMERA, eyeX = 0, eyeY = 0, goalX = 0, goalY = 0, deep = 0;   // camera distance and position; deep: 0 outside, 1 inside
+const reach = d => .85 * smooth(span(CAMERA - d, 0, 1.2)) * lerp(.3, 1, span(d, CLOSE, 1.4));       // how far off-centre she may look
+function look() { const m = reach(goal); goalX = clamp(goalX, -m, m); goalY = clamp(goalY, -m, m); }
+function zoomAt(f, x = midX, y = midY) {         // f > 1 comes nearer; the place under her fingers stays there
+  const at = d => CAMERA / Math.max(.45, d - .35) * R, before = at(goal); goal = clamp(goal / f, CLOSE, AWAY); const after = at(goal);
+  goalX += (x - midX) * (1 / before - 1 / after); goalY += (y - midY) * (1 / before - 1 / after); look(); touched = performance.now() / 1000;
 }
-function petals(sprite, R, open, turn, stagger = .35) {
-  for (let i = 0; i < 5; i++) {
-    const o = clamp((open - i / 5 * stagger) / (1 - stagger)); if (!o) continue;
-    const len = R * outBack(o), wide = len * lerp(.35, 1, outCubic(o));
-    ctx.save(); ctx.rotate(turn + i * TAU / 5); ctx.globalAlpha *= clamp(o * 3);
-    ctx.drawImage(sprite.img, -sprite.ox * len, -sprite.oy * wide, sprite.w * len, sprite.h * wide); ctx.restore();
-  }
+function home() { goal = CAMERA; goalX = goalY = 0; }
+let spin = 0, push = 0, held = false, beatAt = -9, touched = -9, beatPhase = 0, seeking = 0, found = -1;   // found: seconds since she found it, or -1
+const FLIP = .8, FLY = 3, CROWN = 3.7, SWEET = 4;  // finale: names spread, names gather, big name glows, the small ones become sweet names
+function glint(x, y, size, a) {
+  ctx.globalAlpha = a; ctx.strokeStyle = "#ffe6ee"; ctx.lineWidth = Math.max(1, size * .12); ctx.beginPath();
+  ctx.moveTo(x - size, y); ctx.lineTo(x + size, y); ctx.moveTo(x, y - size); ctx.lineTo(x, y + size); ctx.stroke();
 }
-/* Close-up petals: folded upright into a bud at 0, spread into a full ring at 1. */
-function unfold(sprite, R, open, turn, folded) {
-  const e = smooth(open), up = -Math.PI / 2;
-  for (const k of [-2, 2, -1, 1, 0]) {             // the front petal goes on last
-    const len = R * lerp(folded, 1, outCubic(open)) * lerp(1 - Math.abs(k) * .07, 1, e), wide = len * lerp(.62, 1, e);
-    ctx.save(); ctx.rotate(lerp(up + k * .13, turn + k * TAU / 5, e));
-    ctx.drawImage(sprite.img, -sprite.ox * len, -sprite.oy * wide, sprite.w * len, sprite.h * wide); ctx.restore();
-  }
-}
-function drawSepals(R, alpha) {                    // little cup and stem that hold the bud
-  if (alpha <= 0) return;
-  ctx.save(); ctx.globalAlpha *= alpha; ctx.lineCap = "round";
-  const stem = ctx.createLinearGradient(0, 0, 0, R * .85);
-  stem.addColorStop(0, "rgba(236,130,152,.9)"); stem.addColorStop(1, "rgba(236,130,152,0)");
-  ctx.strokeStyle = stem; ctx.lineWidth = R * .03;
-  ctx.beginPath(); ctx.moveTo(0, 0); ctx.quadraticCurveTo(R * .02, R * .45, R * .1, R * .85); ctx.stroke();
-  for (const a of [-.62, .62, 0]) {
-    ctx.save(); ctx.rotate(a); ctx.beginPath(); ctx.moveTo(0, R * .05);
-    ctx.quadraticCurveTo(-R * .1, -R * .06, 0, -R * .25); ctx.quadraticCurveTo(R * .1, -R * .06, 0, R * .05);
-    ctx.fillStyle = "rgba(122,36,66,.95)"; ctx.fill(); ctx.strokeStyle = "rgba(255,190,206,.85)"; ctx.lineWidth = R * .008; ctx.stroke(); ctx.restore();
-  }
+function glowHeart(x, y, k, a) {                 // the small glowing heart: the one she taps first, and the one at the very centre
+  ctx.save(); ctx.translate(x, y); ctx.lineJoin = "round";
+  ctx.beginPath(); CURVE.forEach(p => ctx.lineTo(p[0] * k, p[1] * k)); ctx.closePath();
+  const fill = ctx.createRadialGradient(0, 0, 0, 0, 0, k); fill.addColorStop(0, "rgba(255,90,140,.42)"); fill.addColorStop(1, "rgba(150,20,65,.35)");
+  ctx.globalAlpha = a; ctx.fillStyle = "#12040a"; ctx.fill(); ctx.fillStyle = fill; ctx.fill();
+  for (const [w, c] of [[.3, "rgba(255,80,135,.1)"], [.14, "rgba(255,110,155,.22)"], [.035, "#ffe2ea"]]) { ctx.lineWidth = k * w; ctx.strokeStyle = c; ctx.stroke(); }
   ctx.restore();
 }
-function drawFlower(f, t, alpha = 1) {
-  const open = span(t, f.born, f.born + 1.3); if (!open || !alpha) return;
-  ctx.save(); ctx.translate(f.x, f.y); ctx.rotate(Math.sin(t * .9 + f.phase) * .035);
-  ctx.rotate(f.tilt); ctx.scale(1, f.squash); ctx.rotate(-f.tilt);
-  ctx.globalAlpha = alpha; petals(art[f.kind], f.r, open, f.turn);
-  if (f === hero && GIFT.name) {
-    const n = f.r * nameSize * 2; ctx.drawImage(art.name[1].disc, -n, -n, n * 2, n * 2); ctx.drawImage(art.name[1].text, -n, -n, n * 2, n * 2);
-    ctx.restore(); return;
-  }
-  const c = f.r * (f.kind === "big" ? .17 : .22) * 2 * outBack(open);
-  ctx.globalAlpha = alpha * clamp(open * 2); ctx.drawImage(art.core[f.kind], -c, -c, c * 2, c * 2); ctx.restore();
-}
-function drawWrap(t) {
-  const g = span(t, 3.7, 5.2); if (!g) return;
-  ctx.lineWidth = .6;
-  wrap.forEach((p, i) => { ctx.strokeStyle = `rgba(234,215,222,${i % 8 ? .13 : .42})`; stroke(p, 0, smooth(g), 22); });
-  for (const [u, a] of [[.22, .5], [.55, .2], [.78, .26], [.97, .34]]) {
-    if (g < u) continue;
-    ctx.strokeStyle = `rgba(240,222,228,${a})`; ctx.beginPath();
-    for (let i = 0; i <= 8; i++) { const [x, y] = bez(wrap[i], u); ctx.lineTo(x, y + (i % 2 ? 5 : 0) * u); } ctx.stroke();
-  }
-}
-function drawStems(t) {
-  ctx.lineCap = "round"; ctx.globalCompositeOperation = "lighter";
-  for (const s of stems) {
-    const g = smooth(span(t, s.from, s.from + 1.7)); if (!g) continue;
-    ctx.lineWidth = s.w * 3; ctx.strokeStyle = "rgba(190,60,90,.07)"; stroke(s.up, 0, g, 20);
-    ctx.lineWidth = s.w;     ctx.strokeStyle = "rgba(214,108,130,.36)"; stroke(s.up, 0, g, 20);
-    ctx.lineWidth = s.w * 1.5; ctx.strokeStyle = "rgba(206,92,116,.2)"; stroke(s.down, 0, g, 14);
-  }
-  const g = smooth(span(t, 2.7, 4.2));
-  if (g) { ctx.lineWidth = .6; ctx.strokeStyle = "rgba(214,120,140,.3)"; for (const p of threads) stroke(p, 0, g, 12); }
-  ctx.globalCompositeOperation = "source-over";
-}
-function band(edgeA, edgeB, g, n) {                // ribbon: two edges with satin threads between
-  const A = [], B = []; for (let i = 0; i <= n; i++) { A.push(edgeA(i / n * g)); B.push(edgeB(i / n * g)); }
-  ctx.beginPath(); A.forEach(p => ctx.lineTo(...p)); B.slice().reverse().forEach(p => ctx.lineTo(...p)); ctx.closePath();
-  ctx.fillStyle = "rgba(112,26,56,.7)"; ctx.fill();
-  ctx.lineWidth = .55; ctx.strokeStyle = "rgba(226,98,130,.36)"; ctx.beginPath();
-  for (let i = 0; i <= n; i++) { ctx.moveTo(...A[i]); ctx.lineTo(...B[i]); } ctx.stroke();
-  for (const [w, c] of [[4, "rgba(255,95,140,.16)"], [1.1, "rgba(246,186,190,.85)"]]) {
-    ctx.lineWidth = w; ctx.strokeStyle = c;
-    for (const E of [A, B]) { ctx.beginPath(); E.forEach(p => ctx.lineTo(...p)); ctx.stroke(); }
-  }
-}
-function drawRibbon(t) {
-  const g = smooth(span(t, 4.0, 5.3)); if (!g) return;
-  ctx.save(); ctx.globalAlpha = clamp((g - .03) * 5);
-  const [x, y] = KNOT, sway = Math.sin(t * 1.1) * 2;
-  const tail = (a, b, c, d) => u => bez([x + a, y + 4, x + a * 2.2, y + 45, b + sway * .4, c - 55, b + sway, c + d], u);
-  band(tail(-11, 368, 755, 0), tail(-3, 386, 755, -4), g, 40);
-  band(tail(4, 468, 730, 0), tail(12, 488, 722, 0), g, 40);
-  for (const [a, h, b, k, w] of [[381, 676, 444, 660, .8], [382, 731, 468, 710, 1.3]]) {  // hem of the wrap
-    ctx.lineWidth = w; ctx.strokeStyle = `rgba(250,232,236,${.75 * g})`; ctx.beginPath(); ctx.moveTo(a, h); ctx.quadraticCurveTo(lerp(a, b, .55), h + 8, b, k); ctx.stroke();
-  }
-  for (const [p, q] of [[[-158, -72], [-96, 104]], [[84, -132], [160, 42]]]) {
-    const loop = [x, y, x + p[0], y + p[1], x + q[0], y + q[1], x, y], tip = bez(loop, .5);
-    const inner = u => { const [a, b] = bez(loop, u); return [tip[0] + (a - tip[0]) * .66, tip[1] + (b - tip[1]) * .46]; };
-    band(u => bez(loop, u), inner, g, 60);
-  }
-  ctx.save(); ctx.translate(x, y); ctx.rotate(-.12); ctx.scale(g, g);
-  ctx.fillStyle = "#d9527c"; ctx.strokeStyle = "rgba(255,205,215,.95)"; ctx.lineWidth = 1.1;
-  ctx.beginPath(); ctx.moveTo(-11, -10); ctx.quadraticCurveTo(0, -12, 11, -10); ctx.quadraticCurveTo(13, 0, 11, 10);
-  ctx.quadraticCurveTo(0, 12, -11, 10); ctx.quadraticCurveTo(-13, 0, -11, -10); ctx.fill(); ctx.stroke();
-  ctx.lineWidth = .5; ctx.strokeStyle = "rgba(255,190,205,.5)"; ctx.beginPath();
-  for (let i = -8; i <= 8; i += 4) { ctx.moveTo(i, -10); ctx.lineTo(i * .8, 10); } ctx.stroke(); ctx.restore();
-  ctx.restore();
-}
-function loosePetal(x, y, size, angle, flip, alpha) {
-  const p = art.big; ctx.save(); ctx.translate(x, y); ctx.rotate(angle); ctx.scale(1, .3 + .7 * Math.abs(flip)); ctx.globalAlpha = alpha;
-  ctx.drawImage(p.img, -p.ox * size - size / 2, -p.oy * size, p.w * size, p.h * size); ctx.restore();
-}
-
-/* Whole-picture bloom: a small blurred copy added back on top. */
-const steps = [2, 4, 8].map(() => surface(1, 1));
-function bloom(cw, ch) {
-  let from = canvas;
-  steps.forEach((c, i) => {
-    const w = Math.ceil(cw / (2 << i)), h = Math.ceil(ch / (2 << i)); if (c.width !== w || c.height !== h) { c.width = w; c.height = h; }
-    const g = c.getContext("2d"); g.globalCompositeOperation = "copy"; g.drawImage(from, 0, 0, w, h); from = c;
-  });
-  ctx.globalCompositeOperation = "screen";       // keeps the pinks from clipping to white
-  ctx.globalAlpha = .16; ctx.drawImage(steps[1], 0, 0, cw, ch);
-  ctx.globalAlpha = .3; ctx.drawImage(steps[2], 0, 0, cw, ch);
-}
-
-let burst = [], nameSize = NAMED;
-function frame(clock, now, dt) {
-  const t = clock < 2.1 ? clock : Math.max(2.1, clock - HOLD);   // the close-up waits while the name lights up
-  const cw = canvas.width, ch = canvas.height, px = S * dpr;
-  ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = 1; ctx.globalCompositeOperation = "source-over";
-  ctx.fillStyle = "#000"; ctx.fillRect(0, 0, cw, ch);
-  const e = smooth(span(t, 2.2, 4.3)), macroR = Math.min(W, H) * .42 * dpr;
-  const zoom = Math.exp(lerp(Math.log(macroR / (HERO_R * px)), 0, e));
-  const at = (p, k = 1) => [cw / 2 + (p[0] - VIEW[0]) * px * k, midY * dpr + (p[1] - VIEW[1]) * px * k];
-  const home = at(HERO), hx = lerp(cw / 2, home[0], e), hy = lerp(ch * .46, home[1], e);
-
-  nameSize = lerp(.25, NAMED, e);
-
-  /* night sky */
-  const night = Math.max(.3 * span(t, -1, 0), smooth(span(t, 2.4, 4.6)));
-  const far = 1 + (Math.min(zoom, 4) - 1) * .25, mx = hx + (202 - HERO[0]) * px * far, my = hy + (228 - HERO[1]) * px * far, mr = 75 * px * far;
-  const moon = smooth(span(t, 2.6, 4.4));
-  ctx.globalAlpha = moon; ctx.drawImage(art.halo, mx - mr * 4.6, my - mr * 4.6, mr * 9.2, mr * 9.2);
+function frame(t, now, dt) {
+  deep = 1 - smooth(span(D, 1.5, 3.1));
+  const cw = canvas.width, ch = canvas.height, cx = midX * dpr, cy = midY * dpr;
+  ctx.globalAlpha = 1; ctx.fillStyle = "#000"; ctx.fillRect(0, 0, cw, ch);
+  const whole = smooth(span(t, .8, 3)), glow = ctx.createRadialGradient(cx, cy, 0, cx, cy, R * 1.5 * dpr);
+  glow.addColorStop(0, `rgba(96,18,44,${.2 + .32 * whole})`); glow.addColorStop(.6, `rgba(60,10,28,${.1 + .16 * whole})`); glow.addColorStop(1, "rgba(30,4,14,0)");
+  ctx.fillStyle = glow; ctx.fillRect(0, 0, cw, ch);
   ctx.fillStyle = "#ffe9ee";
-  for (const s of stars) { ctx.globalAlpha = night * s.a * (.65 + .35 * Math.sin(now * 1.3 + s.p)); const d = s.s * dpr; ctx.fillRect(s.x * cw, s.y * ch, d, d); }
-  ctx.globalAlpha = moon; ctx.drawImage(art.moon, mx - mr, my - mr, mr * 2, mr * 2); ctx.globalAlpha = 1;
+  for (const s of stars) { const a = s.a * (.6 + .4 * Math.sin(now * 1.2 + s.p));
+    if (s.cross) glint(s.x * cw, s.y * ch, 4 * dpr, a); else { ctx.globalAlpha = a; ctx.fillRect(s.x * cw, s.y * ch, s.s * dpr, s.s * dpr); } }
 
-  /* bouquet, swaying around the knot */
-  view = [hx - HERO[0] * px * zoom, hy - HERO[1] * px * zoom, px * zoom]; place();
-  ctx.translate(...KNOT); ctx.rotate(Math.sin(t * .7) * .012 * smooth(span(t, 4, 6))); ctx.translate(-KNOT[0], -KNOT[1]);
-  drawWrap(t); drawStems(t);
-  const swap = smooth(span(t, 3.1, 4.1));
-  for (const f of flowers) if (f !== hero) drawFlower(f, t);
-  drawFlower(hero, t, swap);
-  if (swap < 1) {                                  // the close-up blossom
-    ctx.save(); ctx.translate(...HERO); ctx.rotate(Math.sin(clock * .8) * .03 * span(t, 0, 1)); ctx.globalAlpha = 1 - swap;
-    const shut = 1 - smooth(span(t, 0, .8)), pulse = 1 + Math.sin(now * 1.8) * .018 * shut; ctx.scale(pulse, pulse);
-    unfold(art.outer, HERO_R, span(t, 0, 1.8), hero.turn, .62); unfold(art.inner, HERO_R * .64, span(t, .15, 1.9), hero.turn + .63, .8);
-    drawSepals(HERO_R, shut);
-    const grown = outCubic(span(t, .5, 1.5)), c = HERO_R * (GIFT.name ? nameSize * 2 : .28) * grown;
-    ctx.drawImage(GIFT.name ? art.name[0].disc : art.macro, -c, -c, c * 2, c * 2);
-    if (GIFT.name) { ctx.globalAlpha *= smooth(span(clock, 1.5, 2.4)); ctx.drawImage(art.name[0].text, -c, -c, c * 2, c * 2); }
-    ctx.restore();
+  const since = now - beatAt, thump = since < 1.2 ? Math.exp(-since * 5) * Math.sin(since * 11) : 0;
+  const done = found >= 0, near0 = hidden && !done && t > TELL ? smooth(clamp(((hidden.pz || 0) + .05) / .4)) : 0;
+  const help = done ? 0 : smooth(span(seeking, 25, 60));             // the longer she searches, the more it sparkles
+  beatPhase += dt * (done ? 3.4 : lerp(2.2, 7.5, near0));            // the heart beats faster when her name faces her
+  const still = done ? smooth(span(found, .7, 1.6)) : 1;
+  const pulse = 1 + whole * still * lerp(.01, .032, near0) * Math.max(0, Math.sin(beatPhase)) ** 4 + thump * .12;
+  const c = Math.cos(spin), s = Math.sin(spin), bob = Math.sin(now * .8) * .018 * whole, ct = Math.cos(tilt), st = Math.sin(tilt);
+  for (const w of words) {
+    const a = 1 - outCubic(span(t, w.late * .75, w.late * .75 + 2.3));
+    const r = lerp(w.r, w.far, a) * (1 + Math.max(0, thump) * .25), phi = w.phi + w.turn * a, x = r * Math.cos(phi), z = r * Math.sin(phi);
+    const y = lerp(w.y, w.high, a), zz = z * c - x * s;
+    w.px = (x * c + z * s) * pulse; w.pz = (zz * ct - y * st) * pulse; w.py = (y * ct + zz * st + bob) * pulse; w.away = a;
+    w.flash = 0; w.gone = 0;
+    if (done) {
+      const wave = FLIP + Math.hypot(w.x - hidden.x, w.y - hidden.y, w.z - hidden.z) * .95;
+      if (found > wave) { w.kind = w.named; w.flash = Math.exp(-(found - wave) * 3); }
+      const turn = SWEET + Math.hypot(w.x, w.y) * 1.1 + w.wait * .5; if (found > turn) { w.kind = w.sweet; w.flash = Math.exp(-(found - turn) * 3); }
+      if (w.fly) { const u = smooth(span(found, FLY + w.wait * .5, FLY + w.wait * .5 + 1)); w.px *= 1 - u; w.py = lerp(w.py, -.05, u); w.pz = lerp(w.pz, .6, u); w.gone = smooth(span(u, .75, 1)); }
+    }
+    w.up = now - w.lit < 1.5 || (done && w === hidden && found < 1.6);   // lifted above the others
   }
-  drawRibbon(t);
-
-  /* drifting petals */
-  ctx.setTransform(1, 0, 0, 1, 0, 0);
-  const seen = smooth(span(t, 4.2, 6)), run = t * .035;
-  if (seen) for (const p of drift) {
-    const x = ((p.x + run * p.v) % 1.2 - .1) * cw, y = ((p.y + run * p.v * .8 + Math.sin(t * .6 + p.p) * .015) % 1.2 - .1) * ch;
-    loosePetal(x, y, p.s * 1.6 * px, p.p + t * p.spin * .5, Math.cos(t * p.spin + p.p), p.a * seen);
+  words.sort((p, q) => p.up - q.up || p.pz - q.pz);
+  const atCore = CAMERA / D, hx = cx - eyeX * atCore * R * dpr, hy = cy + (bob - eyeY) * atCore * R * dpr; let core = deep > 0;   // the heart's own centre on screen
+  const quiet = 1 - smooth(span(t, 0, .7));                // keeps the first-screen text clear
+  const wait = .42 + .58 * smooth(span(t, 0, 1));          // dim while waiting
+  for (const w of words) {
+    if (core && w.pz > 0) { core = false; glowHeart(hx, hy, R * .1 * atCore * pulse * (1 + .06 * Math.sin(now * 2.4)) * dpr, deep); }
+    const gap = w.away > .02 ? Math.max(1.1, D - w.pz) : D - w.pz; w.seen = 0; if (gap < .42) { w.sx = null; continue; }   // she has flown past it
+    const near = CAMERA / gap, X = cx + (w.px - eyeX) * near * R * dpr, Y = cy + (w.py - eyeY) * near * R * dpr; w.near = near * w.size;
+    const light = w.up ? 1 : clamp(lerp(.5 + (done ? .13 * smooth(span(found, 1, 4)) : 0) + .62 * w.pz + .17 * w.px, .95 - .68 * (gap - Math.max(.45, D - .55)), deep) + w.flash * .6 + (w === hidden ? help * .3 : 0)), kind = w.kind, [u, q] = kind.at[Math.round(light * (SHADES - 1))];
+    const lift = w === hidden && done ? 1 + 1.3 * Math.sin(span(found, 0, 1.6) * Math.PI) : 1 + .7 * Math.sin(span(now - w.lit, 0, 1.5) * Math.PI) + w.flash * .2;
+    const scale = w.near * lift, dw = kind.w * scale * dpr, dh = kind.h * scale * dpr; w.X = X / dpr; w.Y = Y / dpr;
+    const veil = hole && done && !w.fly ? smooth(span(found, FLY, CROWN + .4)) * smooth(clamp(2.6 - 2 * Math.hypot((X - hx) / ((hole.half + .1) * atCore * R * dpr), (Y - hy + .05 * atCore * R * dpr) / (.3 * atCore * R * dpr)))) * (1 - deep) : 0;
+    const v = w.sx === null || dt === 0 ? 0 : X - w.sx; w.sx = X;
+    if (X + dw / 2 < 0 || X - dw / 2 > cw || Y + dh / 2 < 0 || Y - dh / 2 > ch) continue;
+    let alpha = wait * (1 - .35 * w.away) * (1 - w.gone) * smooth(span(gap, .42, .72)) * (w.inner ? deep : 1); w.seen = alpha; if (!alpha) continue;
+    if (quiet) alpha *= 1 - quiet * .93 * smooth(clamp(2.2 - 2 * Math.hypot((X - cx) / (R * 1.0 * dpr), (Y - cy - R * .28 * dpr) / (R * .95 * dpr))));
+    alpha *= 1 - .9 * veil;                                // words thin out as they pass her name
+    if (w.away > .02 && Math.abs(v) > 4 * dpr && Math.abs(v) < cw / 3) {   // streaks while flying
+      const n = 7; ctx.globalAlpha = alpha * .24; for (let i = 0; i < n; i++) ctx.drawImage(kind.sheet, u, q, kind.pw, kind.ph, X - dw / 2 - v * 1.1 * i / n, Y - dh / 2, dw, dh);
+    } else {
+      const pic = scale > DENSE * 1.25 && closeUp(kind, light, scale); ctx.globalAlpha = alpha;
+      if (pic) ctx.drawImage(pic, X - dw / 2, Y - dh / 2, dw, dh); else ctx.drawImage(kind.sheet, u, q, kind.pw, kind.ph, X - dw / 2, Y - dh / 2, dw, dh);
+    }
   }
-  burst = burst.filter(b => (b.life -= dt) > 0);
-  for (const b of burst) {
-    b.vx *= 1 - 1.2 * dt; b.vy += 46 * dt; b.x += b.vx * dt; b.y += b.vy * dt;
-    loosePetal(b.x * dpr, b.y * dpr, b.s * px, b.a + b.life * b.r, Math.cos(b.life * 3 + b.a), clamp(b.life));
+  if (done && found < 2.6) {                                // a ring of light spreads from the place she touched
+    const u = span(found, .5, 2.6), x = hidden.X * dpr, y = hidden.Y * dpr;
+    if (u) { ctx.globalAlpha = (1 - u) * .7; ctx.strokeStyle = "#ffc2d4"; ctx.lineWidth = 2.5 * dpr; ctx.beginPath(); ctx.arc(x, y, u * 2.1 * R * dpr, 0, TAU); ctx.stroke(); }
   }
-  bloom(cw, ch);
+  if (done && big && found > CROWN - .4) {                  // the small names become one
+    const u = span(found, CROWN - .4, CROWN + .9), k = lerp(.45, 1, 1 - (1 - u) ** 3) * (1 + .1 * Math.sin(u * Math.PI)) * big.fit * 1.16 * pulse * atCore * dpr, b = big.kind, [q0, q1] = b.at[0], pic = k / dpr > DENSE * 1.25 && closeUp(b, 1, 9), X = hx - b.w * k / 2, Y = hy - .058 * R * atCore * dpr - b.h * k / 2;
+    ctx.globalAlpha = smooth(clamp(u * 1.6)) * (1 - deep);
+    if (pic) ctx.drawImage(pic, X, Y, b.w * k, b.h * k); else ctx.drawImage(b.sheet, q0, q1, b.pw, b.ph, X, Y, b.w * k, b.h * k);
+  }
+  if (help && hidden.seen && (hidden.pz > 0 || deep)) {
+    const n = hidden.near, tw = Math.max(0, Math.sin(now * 3)) ** 2;
+    glint((hidden.X + hidden.kind.text * .5 * n) * dpr, (hidden.Y - 5 * n) * dpr, lerp(6, 15, help) * dpr * tw, tw * lerp(.5, 1, help));
+  }
+  if (whole) glints.forEach((g, i) => {                     // small sparkles on the bright side
+    const u = (now + g.p) % g.every; if (u > .9) return;
+    const w = words[words.length - 2 - (i * 37 + Math.floor((now + g.p) / g.every) * 53) % Math.min(200, words.length)];
+    if (w.seen > .5) glint((w.X + w.kind.w * .4 * w.near) * dpr, w.Y * dpr, 9 * dpr * Math.sin(u / .9 * Math.PI), whole * Math.sin(u / .9 * Math.PI));
+  });
+  const seed = 1 - smooth(span(t, 0, .7)); if (seed) glowHeart(cx, cy, R * .25 * (1 + .05 * Math.sin(now * 2.4)) * lerp(1.7, 1, seed) * dpr, seed);
+  if (sparks.length) drawSparks(now); sharpen(); ctx.globalAlpha = 1;
 }
 
-/* ── message ── */
-/* Arabic letters join, so it appears word by word; other languages letter by letter. */
-const letters = /[\u0600-\u06ff]/.test(GIFT.message) ? GIFT.message.match(/\s*\S+/g) : window.Intl && Intl.Segmenter ? [...new Intl.Segmenter().segment(GIFT.message)].map(s => s.segment) : [...GIFT.message];
+/* ── words on screen: one at a time, so joined Arabic letters stay joined ── */
 const shown = document.createElement("span"), rest = document.createElement("span"); rest.className = "rest";
 $("message").append(shown, rest);
-let typed = -1; rest.textContent = GIFT.message;
+const TELL = 3.6, game = !!GIFT.name; let line = "", parts = [], told = -1;
+function write(text, u) {
+  if (text !== line) { line = text; parts = text.match(/\s*\S+/g) || []; told = -1; }
+  const n = Math.round(parts.length * u); if (n === told) return; told = n;
+  shown.textContent = parts.slice(0, n).join(""); rest.textContent = parts.slice(n).join(""); $("message").style.visibility = n ? "visible" : "hidden";
+}
+rest.textContent = game ? GIFT.clue : GIFT.message;   // measured by the layout before it appears
 function type(t) {
-  const n = Math.round(letters.length * span(t, 8, 8 + clamp(GIFT.message.length * .08, 1.5, 9)));
-  if (n === typed) return; typed = n;
-  shown.textContent = letters.slice(0, n).join(""); rest.textContent = letters.slice(n).join("");
-  $("message").style.visibility = n ? "visible" : "hidden";
+  const end = game ? found : t - TELL, late = game ? SWEET + 1.5 : 0;
+  if (end >= late && (found >= 0 || !game)) write(GIFT.message, span(end, late, late + 1.4));
+  else write(game ? GIFT.clue : GIFT.message, game && found < .3 ? span(t, TELL, TELL + 1.6) : 0);
 }
+let sayTimer = 0;
+function say(text, ms = 2200) { $("say").textContent = text; $("say").classList.add("on"); clearTimeout(sayTimer); sayTimer = setTimeout(() => $("say").classList.remove("on"), ms); }
 
-const TOLD = 8 + clamp(GIFT.message.length * .08, 1.5, 9) + HOLD;      // moment the message is complete
-
-/* ── the song: YouTube is only contacted after she taps the button ── */
-const songButton = $("song"), box = $("player"), watch = "https://www.youtube.com/watch?v=" + GIFT.song;
-box.querySelector("a").href = watch;
-songButton.addEventListener("click", () => {
-  if (location.protocol === "file:") { open(watch, "_blank", "noopener"); return; }   // YouTube refuses to embed in local files
-  const f = document.createElement("iframe");
-  f.title = "Manwa Laage"; f.allow = "autoplay; encrypted-media; picture-in-picture; fullscreen"; f.allowFullscreen = true;
-  f.referrerPolicy = "strict-origin-when-cross-origin";
-  f.src = `https://www.youtube.com/embed/${GIFT.song}?autoplay=1&playsinline=1&rel=0`;
-  box.prepend(f); box.hidden = false; songButton.classList.remove("on"); seatPlayer();
-});
-$("close").addEventListener("click", () => { box.querySelector("iframe")?.remove(); box.hidden = true; seatPlayer(); });
-
-/* ── start, replay, clock ── */
-const gate = $("open"), bud = $("bud"), again = $("again");
-if (GIFT.name) { gate.querySelector(".name").textContent = "إلى " + GIFT.name; document.title = "إلى " + GIFT.name; } else gate.querySelector(".name").remove();
-
-/* Music: starts with her tap, fades in, and the bouquet stays until it has finished. */
-let song = GIFT.music ? new Audio(GIFT.music) : null;
-const tune = $("tune"), mute = $("mute");
-function playSong() {
-  if (!song) return;
-  const s = song; s.currentTime = 0; s.volume = 0;
-  s.play().then(() => tune.classList.add("on")).catch(() => { if (s.error) noSong(); });
+/* ── touch sounds: soft plucked strings, always in the song's own key (F minor), so every word she taps fits the music ── */
+const NOTES = [65, 68, 70, 72, 75, 77, 80, 82, 84, 87, 89];
+let sound = null, out = null, silent = false;
+function tuneUp() {                                // browsers allow sound only after a touch
+  const Audio_ = window.AudioContext || window.webkitAudioContext; if (!Audio_ || !GIFT.touch) return;
+  if (!sound) {
+    sound = new Audio_(); out = sound.createGain(); out.gain.value = .42 * GIFT.touch;
+    const soft = sound.createDynamicsCompressor(), echo = sound.createDelay(1), back = sound.createGain(), air = sound.createBiquadFilter();
+    echo.delayTime.value = .27; back.gain.value = .34; air.type = "lowpass"; air.frequency.value = 2200;
+    out.connect(soft); out.connect(echo); echo.connect(air); air.connect(back); back.connect(echo); air.connect(soft); soft.connect(sound.destination);
+  }
+  if (sound.state !== "running") sound.resume().catch(() => {});
 }
-function noSong() { song = null; tune.classList.remove("on"); }          // file missing: offer the video button instead
-if (song) {
-  song.preload = "auto";
-  song.addEventListener("error", noSong);
-  song.addEventListener("ended", () => tune.classList.remove("on"));
-  document.addEventListener("visibilitychange", () => {                  // quiet while she is in another app
-    if (!song || !playing || song.ended) return;
-    if (document.hidden) song.pause(); else song.play().catch(() => {});
+function pluck(note, { loud = 1, side = 0, late = 0, long = 1 } = {}) {
+  if (!sound || silent) return;
+  const at = sound.currentTime + .005 + late, f = 440 * 2 ** ((note - 69) / 12), place = sound.createStereoPanner ? sound.createStereoPanner() : sound.createGain();
+  if (place.pan) place.pan.value = clamp(side, -.7, .7); place.connect(out);
+  [[1, .5, 1.5], [1.004, .35, 1.3], [2.001, .24, .8], [3.003, .12, .42], [5.01, .05, .16]].forEach(([times, much, last], i, all) => {   // two strings and their overtones
+    const o = sound.createOscillator(), g = sound.createGain(); o.frequency.value = f * times; o.type = i < 2 ? "triangle" : "sine";
+    g.gain.setValueAtTime(0, at); g.gain.linearRampToValueAtTime(much * loud, at + .006); g.gain.exponentialRampToValueAtTime(.0001, at + last * long);
+    o.connect(g); g.connect(place); o.start(at); o.stop(at + last * long + .05); if (!i) o.onended = () => place.disconnect();
   });
 }
-mute.addEventListener("click", () => { song.muted = !song.muted; mute.textContent = song.muted ? "تشغيل" : "كتم"; });
+function thud(late = 0, loud = 1) {                // one soft heartbeat
+  if (!sound || silent) return;
+  const at = sound.currentTime + .005 + late, o = sound.createOscillator(), g = sound.createGain();
+  o.frequency.setValueAtTime(105, at); o.frequency.exponentialRampToValueAtTime(44, at + .16);
+  g.gain.setValueAtTime(0, at); g.gain.linearRampToValueAtTime(2.2 * loud, at + .012); g.gain.exponentialRampToValueAtTime(.0001, at + .34);
+  o.connect(g); g.connect(out); o.start(at); o.stop(at + .4);
+}
+const noteAt = y => Math.round((1 - clamp((y - midY + R) / (R * 2))) * (NOTES.length - 1));   // higher words sing higher
+const sing = { word(x, y) { pluck(NOTES[noteAt(y)], { side: (x - midX) / R }); },
+  sweet(x, y) { const i = Math.min(noteAt(y), NOTES.length - 3), side = (x - midX) / R; pluck(NOTES[i], { side }); pluck(NOTES[i + 2], { side, late: .09, loud: .7 }); },
+  near() { thud(); thud(.24, .7); },               // the little heart at the centre
+  found() { thud(0, 1.1); thud(.26, .8); [0, 1, 3, 4, 5, 6, 8, 10].forEach((n, i) => pluck(NOTES[n], { late: FLIP + i * .15, loud: .75, side: i % 2 ? .4 : -.4, long: 1.3 }));
+    [53, 65, 72, 77, 80].forEach((n, i) => pluck(n, { late: CROWN + i * .035, loud: .8, long: 2 })); } };
 
-let t = 0, playing = false, last = 0;
-const start = () => { t = calm ? END + 9 : 0; playing = true; burst = []; again.classList.remove("on"); songButton.classList.remove("on"); };
-bud.addEventListener("click", () => { if (playing) return; gate.classList.add("gone"); bud.disabled = true; start(); playSong(); });
-again.addEventListener("click", () => { start(); playSong(); });
-canvas.addEventListener("pointerdown", e => {      // touch the bouquet to shake petals loose
-  if (!playing || t < 5 || calm) return;
-  for (let i = 0; i < 12 && burst.length < 90; i++) { const a = Math.random() * TAU, v = 30 + Math.random() * 120;
-    burst.push({ x: e.clientX, y: e.clientY, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 40, s: 9 + Math.random() * 9, a, r: Math.random() * 3 - 1.5, life: 2 + Math.random() * 1.5 }); }
+/* little hearts that fly off the word she touched */
+let sparks = [];
+function burst(x, y, many = 7) { if (calm) return; for (let i = 0; i < many; i++) { const a = -Math.PI / 2 + (Math.random() - .5) * 2.6, v = 45 + Math.random() * 75;
+  sparks.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, size: 3.5 + Math.random() * 4.5, born: performance.now() / 1000, life: .8 + Math.random() * .6, turn: (Math.random() - .5) * .9 }); } }
+function drawSparks(now) {
+  sparks = sparks.filter(p => now - p.born < p.life);
+  for (const p of sparks) { const a = Math.max(0, now - p.born), u = a / p.life, k = p.size * (1 - u * .4) * dpr, slow = (1 - Math.exp(-2.2 * a)) / 2.2;
+    ctx.save(); ctx.translate((p.x + p.vx * slow) * dpr, (p.y + p.vy * slow + 22 * a * a) * dpr); ctx.rotate(p.turn); ctx.globalAlpha = (1 - u) * .95; ctx.fillStyle = p.size > 5.5 ? "#ff8fb0" : "#ffe2ea";
+    ctx.beginPath(); for (let i = 0; i < 240; i += 10) ctx.lineTo(CURVE[i][0] * k, CURVE[i][1] * k); ctx.fill(); ctx.restore(); }
+}
+
+/* ── music: starts with her tap; the heart stays until it has finished ── */
+let song = GIFT.music ? new Audio(GIFT.music) : null, playing = false, t = 0, last = 0;
+const tune = $("tune"), mute = $("mute"), again = $("again"), gate = $("open"), start = $("start");
+function playSong() { if (!song) return; const s = song; s.currentTime = 0; s.volume = 0; s.play().then(() => tune.classList.add("on")).catch(() => { if (s.error) noSong(); }); }
+function noSong() { song = null; tune.classList.remove("on"); }
+if (song) {
+  song.preload = "auto"; song.addEventListener("error", noSong); song.addEventListener("ended", () => tune.classList.remove("on"));
+  document.addEventListener("visibilitychange", () => { if (!song || !playing || song.ended) return; if (document.hidden) { song.pause(); if (sound) sound.suspend(); } else song.play().catch(() => {}); });
+}
+mute.addEventListener("click", () => { silent = song.muted = !song.muted; mute.textContent = song.muted ? "تشغيل" : "كتم"; });
+
+/* ── start, replay, touch ── */
+if (GIFT.name) { gate.querySelector(".name").textContent = "إلى " + GIFT.name; document.title = "إلى " + GIFT.name; }
+const FACE = -.55;                               // the heart turns to face her just as it comes together
+let explored = false;                            // has she zoomed yet?
+function begin() { t = calm ? 30 : 0; spin = calm ? 0 : FACE; push = lean = tilt = 0; home(); D = CAMERA; eyeX = eyeY = 0; explored = false; playing = true; seeking = 0; found = -1; touched = -9; pickSpot = Math.random();
+  for (const w of words) { w.kind = w.own; w.lit = -9; } hide(); again.classList.remove("on"); $("say").classList.remove("on"); playSong(); }
+start.addEventListener("click", () => { if (playing) return; tuneUp(); thud(); thud(.24, .7); gate.classList.add("gone"); start.disabled = true; begin(); });
+again.addEventListener("click", () => { tuneUp(); begin(); });
+function tap(x, y) {
+  beatAt = performance.now() / 1000; tuneUp();
+  const open = w => w.seen > .25 && (w.pz > -.02 || deep > .5), off = w => Math.hypot(Math.max(0, Math.abs(x - w.X) - w.kind.text * w.near / 2), Math.max(0, Math.abs(y - w.Y) - w.kind.px * w.near / 2));
+  if (game && found < 0 && t > TELL && open(hidden) && off(hidden) < 16) {       // a generous target for a small word
+    found = calm ? 99 : 0; home(); sing.found(); burst(hidden.X, hidden.Y, 16); $("say").classList.remove("on"); if (navigator.vibrate) navigator.vibrate([40, 120, 60]); return;
+  }
+  const at = CAMERA / D * R;
+  if (deep > .9 && GIFT.core && Math.hypot(x - midX + eyeX * at, y - midY + eyeY * at) < .1 * at) { say(GIFT.core, 4000); sing.near(); burst(x, y, 12); return; }
+  if (!game || t < TELL || (found >= 0 && found < SWEET + 2)) return;
+  let best = null, least = 1e9;
+  for (const w of words) { if ((w === hidden && found < 0) || !open(w)) continue; const d = off(w); if (d < 22 && d - w.pz * 12 < least) { least = d - w.pz * 12; best = w; } }
+  if (best) { burst(x, y); sing[found < 0 ? "word" : "sweet"](x, y); best.lit = performance.now() / 1000; say((found < 0 ? best.own : best.kind).says || best.kind.word); }
+}
+/* one finger turns the heart any way, two fingers zoom and move, a double tap goes in and out */
+const fingers = new Map(); let grabX = 0, grabY = 0, grabT = 0, moved = 0, spread = 0, tapT = -1e9, tapX = 0, tapY = 0;
+const free = () => playing && t > 2.5 && !(found >= 0 && found < SWEET + 2);      // the finale plays undisturbed
+function grab() {                                  // start again from wherever her fingers are now
+  const f = [...fingers.values()], [a, b = a] = f; held = f.length > 0; if (!held) return;
+  grabX = (a.x + b.x) / 2; grabY = (a.y + b.y) / 2; spread = Math.hypot(a.x - b.x, a.y - b.y);
+}
+canvas.addEventListener("pointerdown", e => {
+  if (!free() || fingers.size > 1) return; if (!fingers.size) moved = 0; else moved = 9;
+  fingers.set(e.pointerId, { x: e.clientX, y: e.clientY }); push = lean = 0; grabT = e.timeStamp; grab(); try { canvas.setPointerCapture(e.pointerId); } catch {}
 });
+canvas.addEventListener("pointermove", e => {
+  const f = fingers.get(e.pointerId); if (!f) return; f.x = e.clientX; f.y = e.clientY;
+  const wasX = grabX, wasY = grabY, was = spread; grab();
+  if (fingers.size > 1) {
+    const k = CAMERA / Math.max(.45, goal - .35) * R; goalX -= (grabX - wasX) / k; goalY -= (grabY - wasY) / k;
+    zoomAt(spread / Math.max(20, was), grabX, grabY); explored = true; return;
+  }
+  const slower = Math.max(.16, Math.min(1, (D - .5) / (CAMERA - .5))), dx = (grabX - wasX) / R * slower, dy = (grabY - wasY) / R * slower, ms = Math.max(8, e.timeStamp - grabT);
+  spin -= dx; tilt = clamp(tilt + dy, -1.45, 1.45); moved += Math.hypot(grabX - wasX, grabY - wasY) / R;
+  push = clamp(lerp(push, -dx / ms * 1000, .5), -7, 7); lean = clamp(lerp(lean, dy / ms * 1000, .5), -5, 5); grabT = e.timeStamp;
+});
+const release = e => {
+  if (!fingers.delete(e.pointerId)) return; touched = performance.now() / 1000; grab(); if (held) { push = lean = 0; return; }
+  if (moved > 1) push = lean = 0;                  // that was a zoom
+  else if (moved >= .04) { if (e.timeStamp - grabT > 80) push = lean = 0; }
+  else if (e.type === "pointerup") {
+    push = lean = 0; const x = e.clientX, y = e.clientY;
+    if (e.timeStamp - tapT < 320 && Math.hypot(x - tapX, y - tapY) < 32 && !(found >= 0 && found < SWEET + 2)) {
+      tapT = -1e9; explored = true; $("say").classList.remove("on"); if (goal < 2.2) home(); else zoomAt(2.4, x, y);
+    } else { tapT = e.timeStamp; tapX = x; tapY = y; tap(x, y); }
+  }
+};
+canvas.addEventListener("pointerup", release); canvas.addEventListener("pointercancel", release);
+canvas.addEventListener("wheel", e => { e.preventDefault(); if (!free()) return; explored = true;
+  zoomAt(Math.exp(-clamp(e.deltaY * (e.deltaMode ? 30 : 1), -120, 120) * (e.ctrlKey ? .01 : .0022)), e.clientX, e.clientY); }, { passive: false });
+for (const type of ["gesturestart", "gesturechange"]) document.addEventListener(type, e => e.preventDefault());   // Safari would zoom the page instead
+const step = f => { if (!free()) return; explored = true; zoomAt(f); if (goal > CAMERA * .93 && goal < CAMERA * 1.07) home(); };
+$("closer").addEventListener("click", () => step(1.5)); $("farther").addEventListener("click", () => step(1 / 1.5));
+addEventListener("keydown", e => { if (!free()) return; const go = { ArrowLeft: [1.6, 0], ArrowRight: [-1.6, 0], ArrowUp: [0, -1.6], ArrowDown: [0, 1.6] }[e.key];
+  if (go) { push = go[0]; lean = go[1]; touched = performance.now() / 1000; } else if (e.key === "+" || e.key === "=") step(1.25); else if (e.key === "-") step(.8); });
+
+const TURN = -TAU / 14;                          // one full turn every 14 seconds
 function tick(ms) {
-  const dt = Math.min((ms - last) / 1000, .1); last = ms;
-  if (playing && !calm) t += dt;
-  if (playing && song && !song.paused && song.currentTime - t > .4) t = song.currentTime;   // never fall behind the music
-  frame(playing ? t : 0, calm ? 0 : ms / 1000, dt); type(playing ? t - HOLD : 0);
-  if (song && playing) {
-    if (song.volume < 1) song.volume = Math.min(1, song.volume + dt / 2.5);
-    if (song.duration) tune.querySelector("i").style.width = song.currentTime / song.duration * 100 + "%";
+  const dt = Math.min((ms - last) / 1000, .1), now = ms / 1000; last = ms;
+  if (playing && !calm) { t += dt; if (song && !song.paused && song.currentTime - t > .4) t = song.currentTime; }
+  if (playing && game && found < 0 && t > TELL) seeking += dt;
+  if (found >= 0) found += dt;
+  const follow = calm ? 1 : 1 - Math.exp(-(held ? 16 : 5) * dt);                 // the camera glides to where she asked
+  D *= (goal / D) ** follow; eyeX += (goalX - eyeX) * follow; eyeY += (goalY - eyeY) * follow;
+  if (!held) {
+    lean *= Math.exp(-2.4 * dt); tilt = clamp(tilt + lean * dt, -1.45, 1.45);
+    if (found >= 0 && found < SWEET + 2) { tilt *= Math.exp(-3 * dt); lean = 0; }
+    else if (!calm && t > 4 && now - touched > 6 && goal > 3.4) tilt += (.2 * Math.sin(now * .45) - tilt) * (1 - Math.exp(-.7 * dt));   // left alone, it rocks gently
+    push *= Math.exp(-(found >= 0 ? 4 : 1.8) * dt);
+    let pace = calm ? 0 : playing ? TURN * lerp(.35, 1, smooth(span(t, 4, 6))) : TURN * .25;
+    if (playing && game && found < 0) pace *= .55 * (now - touched < 3.5 ? .08 : 1);          // slower while she searches, nearly still after a touch
+    pace *= lerp(1, .12, deep);                    // steady while she reads up close
+    if (found >= 0 && (found < SWEET + 2 || now - touched > 6)) {   // turn to face her, then sway gently
+      const face = Math.round(spin / Math.PI) * Math.PI + .38 * Math.sin((found - 4) * .55) * smooth(span(found, 4, 7));
+      pace = 0; push = 0; if (!calm) spin += (face - spin) * (1 - Math.exp(-1.8 * smooth(span(found, .8, 2)) * dt));
+    }
+    if (!calm || Math.abs(push) > .01) spin += (pace + push) * dt;
   }
-  if (playing && t > Math.max(END + HOLD, TOLD) + .6) {
-    again.classList.toggle("on", !song || song.ended); songButton.classList.toggle("on", !song && !!GIFT.song && box.hidden);
+  else touched = now;
+  frame(playing ? t : 0, calm ? 0 : now, dt); type(playing ? t : 0);
+  $("zoom").classList.toggle("on", free() && t > TELL); $("closer").disabled = goal < CLOSE * 1.01; $("farther").disabled = goal > AWAY * .99;
+  $("message").style.opacity = 1 - smooth(span(CAMERA - D, .5, 1.6));                  // the line steps aside when she comes near
+  if (playing && !explored && found < 0 && t > TELL + 5) { explored = true; say(matchMedia("(pointer: coarse)").matches ? "قرّبي القلب بإصبعين، وادخلي بين الكلمات" : "قرّبي القلب، وادخلي بين الكلمات", 5000); }
+  if (song && playing) { if (song.volume < 1) song.volume = Math.min(1, song.volume + dt / 2.5); if (song.duration) tune.querySelector("i").style.width = song.currentTime / song.duration * 100 + "%"; }
+  if (playing && (game ? found > SWEET + 4 : t > TELL + 3)) again.classList.toggle("on", !song || song.ended);
+  if (playing && sharp > 1 && devicePixelRatio > 1 && dt > 0 && dt < .09) {   // about 2 s of slow frames
+    slow = Math.max(0, slow + (dt > 1 / 38 ? dt : -dt)); if (slow > 2) { sharp = 1.25; slow = -1e9; layout(); }
   }
-  if (Math.abs(footGoal - foot) > .5) { foot = calm ? footGoal : lerp(foot, footGoal, 1 - Math.exp(-6 * dt)); fit(); }
   requestAnimationFrame(tick);
 }
 addEventListener("resize", layout); layout();
-const peek = /^#at=([\d.]+)$/.exec(location.hash);  // index.html#at=12 jumps to second 12
-if (peek) { gate.style.transition = "none"; gate.classList.add("gone"); bud.disabled = true; start(); t = +peek[1]; }
+const peek = /^#at=([\d.]+)(?:,([-\d.]+))?(?:,([-\d.]+))?(?:,([-\d.]+))?(?:,([\d.]+))?$/.exec(location.hash);   // add #at=8 to the address to jump to second 8 (add ",angle" to turn it, then ",seconds" since she found her name or ",-1", then ",tilt", then ",distance" of the camera)
+if (peek) { gate.style.transition = "none"; gate.classList.add("gone"); start.disabled = true; begin(); t = +peek[1]; if (peek[2]) spin = +peek[2]; if (peek[3]) found = +peek[3]; if (peek[4]) tilt = +peek[4]; if (peek[5]) D = goal = +peek[5]; touched = performance.now() / 1000; }
 requestAnimationFrame(ms => { last = ms; tick(ms); });
 </script>
 </body>
